@@ -12,6 +12,8 @@ export const FIREBASE_CONFIG = {
 
 export const DISCORD_CLIENT_ID = "1570639449400942692";
 
+const IGNORED_CHARACTER_PLACEHOLDERS = new Set(["unknown", "none", "null", "unselected", "n/a", "tbd", "undefined"]);
+
 const app = initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);
 export const db = getDatabase(app, FIREBASE_CONFIG.databaseURL);
@@ -37,6 +39,12 @@ export function extractDiscordTokenFromUrl() {
   if (!hashStr) return null;
   const params = new URLSearchParams(hashStr);
   return params.get("access_token");
+}
+
+export function isValidCharacterName(value) {
+  const clean = String(value || "").trim();
+  if (!clean) return false;
+  return !IGNORED_CHARACTER_PLACEHOLDERS.has(clean.toLowerCase());
 }
 
 export function calculateChallengePoints({ eliminations, timeLimitMinutes, noTimeLimit, requireMatchEnd, maxDeaths, characterRequirement }) {
@@ -110,6 +118,90 @@ export async function getUserRecordByDiscordId(discordId) {
   const cleanId = String(discordId).trim().replace(/^discord_/i, "");
   const users = await getAllUsers();
   return Object.values(users).find(u => String(u.discordId || "").trim() === cleanId) || null;
+}
+
+/**
+ * Automatically persists Discord avatar, banner, and accent color into /users
+ * and updates matching rows across /leaderboards upon Discord login.
+ */
+export async function syncDiscordProfileToFirebase(discordProfile) {
+  if (!discordProfile || !discordProfile.id) return null;
+  const cleanId = String(discordProfile.id).trim();
+  const record = await getUserRecordByDiscordId(cleanId);
+  if (!record) return null;
+
+  const avatarUrl = discordProfile.avatar
+    ? `https://cdn.discordapp.com/avatars/${cleanId}/${discordProfile.avatar}.${discordProfile.avatar.startsWith("a_") ? "gif" : "png"}?size=256`
+    : (record.profileImageUrl || record.profileImage || "");
+  const bannerUrl = discordProfile.banner
+    ? `https://cdn.discordapp.com/banners/${cleanId}/${discordProfile.banner}.${discordProfile.banner.startsWith("a_") ? "gif" : "png"}?size=600`
+    : "";
+  const accentColor = discordProfile.accent_color
+    ? `#${Number(discordProfile.accent_color).toString(16).padStart(6, "0")}`
+    : "";
+
+  const userUpdates = {
+    discordId: cleanId,
+    profileImage: avatarUrl,
+    profileImageUrl: avatarUrl,
+    discordBannerUrl: bannerUrl,
+    discordAccentColor: accentColor,
+    lastDiscordSyncAt: Date.now()
+  };
+
+  await update(ref(db, `users/${record.recordKey}`), userUpdates);
+
+  if (avatarUrl) {
+    const boardsSnap = await get(ref(db, "leaderboards"));
+    if (boardsSnap.exists()) {
+      const boards = boardsSnap.val() || {};
+      const boardUpdates = {};
+      const targetName = String(record.leaderboardName || "").trim().toLowerCase();
+      const accounts = record.gameAccounts || {};
+
+      for (const [boardId, board] of Object.entries(boards)) {
+        if (!board) continue;
+        const gameName = String(board.name || "").trim().toLowerCase();
+        const mappedGameUser = Object.entries(accounts).find(
+          ([g]) => g.trim().toLowerCase() === gameName
+        )?.[1];
+        const cleanMappedUser = String(mappedGameUser || "").trim().toLowerCase();
+
+        const rows = normalizeRowsFromBoard(board);
+        let changed = false;
+        const nextRows = rows.map(r => {
+          const row = [...r];
+          const rowUser = String(row[3] || "").trim().toLowerCase();
+          const rowName = String(row[2] || "").trim().toLowerCase();
+          const matches = (cleanMappedUser && rowUser === cleanMappedUser) || (targetName && rowName === targetName);
+          if (matches && row[0] !== avatarUrl) {
+            row[0] = avatarUrl;
+            changed = true;
+          }
+          return row;
+        });
+
+        if (changed) {
+          boardUpdates[`leaderboards/${boardId}/rows`] = nextRows;
+          if (board.players && typeof board.players === "object") {
+            for (const [pKey, pVal] of Object.entries(board.players)) {
+              const pUser = String(pVal?.gameUsername || "").trim().toLowerCase();
+              const pName = String(pVal?.name || pVal?.leaderboardName || "").trim().toLowerCase();
+              if ((cleanMappedUser && pUser === cleanMappedUser) || (targetName && pName === targetName)) {
+                boardUpdates[`leaderboards/${boardId}/players/${pKey}/image`] = avatarUrl;
+              }
+            }
+          }
+        }
+      }
+
+      if (Object.keys(boardUpdates).length > 0) {
+        await update(ref(db), boardUpdates);
+      }
+    }
+  }
+
+  return { ...record, ...userUpdates };
 }
 
 export async function getGameCatalog() {
@@ -232,11 +324,6 @@ function getTelemetryForUser(userRecord, telemetryByGame, boards) {
   return best;
 }
 
-/**
- * Evaluates all active/open challenges against current leaderboard eliminations,
- * Overwolf gameTelemetry (deaths, character, matchActive), and expiration deadlines.
- * Marks participants & challenges as "completed" or "failed" and awards points.
- */
 export async function evaluateActiveChallenges() {
   const [challengesSnap, usersSnap, boardsSnap, telemetrySnap] = await Promise.all([
     get(ref(db, "challenges")),
@@ -261,7 +348,6 @@ export async function evaluateActiveChallenges() {
     const updates = {};
     let changed = false;
 
-    // Expire unaccepted open/pending challenges past invitation window
     const hasAnyActiveOrDone = Object.values(participants).some(p =>
       ["active", "completed", "failed"].includes(p?.status)
     );
@@ -276,7 +362,9 @@ export async function evaluateActiveChallenges() {
     const maxDeaths = challenge.maxDeaths !== null && challenge.maxDeaths !== undefined && challenge.maxDeaths !== ""
       ? Number(challenge.maxDeaths)
       : null;
-    const reqChar = String(challenge.characterRequirement || "").trim().toLowerCase();
+    const reqChar = challenge.mode === "individual"
+      ? String(challenge.characterRequirement || "").trim().toLowerCase()
+      : "";
 
     for (const [pKey, pData] of Object.entries(participants)) {
       if (!pData || pData.status !== "active") continue;
@@ -318,25 +406,22 @@ export async function evaluateActiveChallenges() {
 
       let failedReason = null;
 
-      // 1. Check Character Requirement
-      if (reqChar && telemIsFresh && telem.character) {
+      // Ignore placeholder states like Marvel Rivals' pre-select "UNKNOWN"
+      if (reqChar && telemIsFresh && isValidCharacterName(telem.character)) {
         const playedChar = String(telem.character).trim().toLowerCase();
-        if (playedChar && playedChar !== reqChar) {
+        if (playedChar !== reqChar) {
           failedReason = `Played ${telem.character} instead of ${challenge.characterRequirement}`;
         }
       }
 
-      // 2. Check Max Deaths
       if (!failedReason && maxDeaths !== null && Number.isFinite(maxDeaths) && deathsSinceStart > maxDeaths) {
         failedReason = `Exceeded max deaths (${deathsSinceStart}/${maxDeaths})`;
       }
 
-      // 3. Check Time Limit Deadline
       if (!failedReason && Number(pData.deadline) && now > Number(pData.deadline) && progress < goalElims) {
         failedReason = "Time limit expired";
       }
 
-      // 4. Check Match End Requirement
       if (!failedReason && challenge.requireMatchEnd && telem && Number(telem.matchEndedAt || 0) > acceptedAt && telem.matchActive === false && progress < goalElims) {
         failedReason = "Match ended before reaching goal";
       }
@@ -352,7 +437,6 @@ export async function evaluateActiveChallenges() {
         updates[`participants/${pKey}/updatedAt`] = now;
         changed = true;
 
-        // Award points if not yet awarded to this participant
         if (!pData.pointsAwarded) {
           updates[`participants/${pKey}/pointsAwarded`] = true;
           const targetUserKey = userRec.recordKey || pKey;
@@ -366,7 +450,6 @@ export async function evaluateActiveChallenges() {
       }
     }
 
-    // Re-evaluate overall challenge status
     const mergedParticipants = { ...participants };
     for (const [k, v] of Object.entries(updates)) {
       const m = k.match(/^participants\/([^/]+)\/(.+)$/);
@@ -432,31 +515,36 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
 
   if (action === "profile") {
     const users = await getAllUsers();
-    const targetGame = String(payload.gameTitle || "").trim().toLowerCase();
-    const targetUser = String(payload.gameUsername || "").trim().toLowerCase();
-    const matchedEntry = Object.values(users).find(u => {
-      const accs = u.gameAccounts || {};
-      return Object.entries(accs).some(
-        ([g, un]) => g.trim().toLowerCase() === targetGame && String(un).trim().toLowerCase() === targetUser
-      );
-    });
+    let matchedEntry = null;
+    if (payload.targetUserKey) {
+      matchedEntry = users[payload.targetUserKey] || Object.values(users).find(u => u.recordKey === payload.targetUserKey || u.uid === payload.targetUserKey);
+    } else {
+      const targetGame = String(payload.gameTitle || "").trim().toLowerCase();
+      const targetUser = String(payload.gameUsername || "").trim().toLowerCase();
+      matchedEntry = Object.values(users).find(u => {
+        const accs = u.gameAccounts || {};
+        return Object.entries(accs).some(
+          ([g, un]) => g.trim().toLowerCase() === targetGame && String(un).trim().toLowerCase() === targetUser
+        );
+      });
+    }
     if (!matchedEntry) throw new Error("That player is not linked to an approved user account.");
     const targetIdentity = await resolveLeaderboardIdentity(
       matchedEntry.gameAccounts,
       payload.gameTitle,
-      matchedEntry.leaderboardName || payload.gameUsername,
+      matchedEntry.leaderboardName || payload.gameUsername || "Player",
       matchedEntry.profileImageUrl || matchedEntry.profileImage || ""
     );
     const overallEliminations = await computeOverallEliminations(matchedEntry.gameAccounts);
     return {
       actorId: matchedEntry.recordKey,
-      name: targetIdentity.name || payload.gameUsername,
+      name: targetIdentity.name || payload.gameUsername || matchedEntry.leaderboardName,
       image: targetIdentity.image || "",
       overallEliminations,
       challengePoints: Math.max(0, Number(matchedEntry.challengePoints) || 0),
       currentChallengePoints: Math.max(0, Number(userRecord.challengePoints) || 0),
-      gameUsername: payload.gameUsername,
-      gameTitle: payload.gameTitle
+      gameUsername: payload.gameUsername || "",
+      gameTitle: payload.gameTitle || ""
     };
   }
 
@@ -467,10 +555,15 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
     const noTimeLimit = requireMatchEnd ? false : Boolean(payload.noTimeLimit);
     const timeLimitMinutes = (noTimeLimit || requireMatchEnd) ? 0 : Math.floor(Number(payload.timeLimitMinutes));
 
+    const isGroup = payload.mode === "group";
+    const isDuel = payload.mode === "1v1";
+    const isIndividual = !isGroup && !isDuel;
+
     const maxDeaths = payload.maxDeaths !== undefined && payload.maxDeaths !== "" && payload.maxDeaths !== null
       ? Math.max(0, Math.floor(Number(payload.maxDeaths)))
       : null;
-    const characterRequirement = String(payload.characterRequirement || "").trim();
+    // Character requirement applies ONLY to individual challenges
+    const characterRequirement = isIndividual ? String(payload.characterRequirement || "").trim() : "";
 
     if (!title) throw new Error("Enter a challenge title.");
     if (!Number.isInteger(eliminations) || eliminations < 1 || eliminations > 1000) {
@@ -480,8 +573,6 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
       throw new Error("Choose a time limit from 1 minute to 24 hours.");
     }
 
-    const isGroup = payload.mode === "group";
-    const isDuel = payload.mode === "1v1";
     const wagerPoints = isDuel ? Math.max(0, Math.floor(Number(payload.wagerPoints) || 0)) : 0;
     const users = await getAllUsers();
     let targets = [];
@@ -501,16 +592,21 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
         }
       }
     } else {
-      const targetGame = String(payload.gameTitle || "").trim().toLowerCase();
-      const targetUser = String(payload.gameUsername || "").trim().toLowerCase();
-      const targetEntry = Object.values(users).find(u =>
-        Object.entries(u.gameAccounts || {}).some(
-          ([g, un]) => g.trim().toLowerCase() === targetGame && String(un).trim().toLowerCase() === targetUser
-        )
-      );
-      if (!targetEntry) throw new Error("That player is not linked to an approved account.");
+      let targetEntry = null;
+      if (payload.targetUserKey) {
+        targetEntry = users[payload.targetUserKey] || Object.values(users).find(u => u.recordKey === payload.targetUserKey || u.uid === payload.targetUserKey);
+      } else {
+        const targetGame = String(payload.gameTitle || "").trim().toLowerCase();
+        const targetUser = String(payload.gameUsername || "").trim().toLowerCase();
+        targetEntry = Object.values(users).find(u =>
+          Object.entries(u.gameAccounts || {}).some(
+            ([g, un]) => g.trim().toLowerCase() === targetGame && String(un).trim().toLowerCase() === targetUser
+          )
+        );
+      }
+      if (!targetEntry) throw new Error("Select a valid approved user to challenge.");
       if (targetEntry.recordKey === actorKey) throw new Error("You cannot challenge yourself.");
-      const targetIden = await resolveLeaderboardIdentity(targetEntry.gameAccounts, payload.gameTitle, targetEntry.leaderboardName || payload.gameUsername, targetEntry.profileImageUrl || "");
+      const targetIden = await resolveLeaderboardIdentity(targetEntry.gameAccounts, payload.gameTitle, targetEntry.leaderboardName || payload.gameUsername || "Player", targetEntry.profileImageUrl || "");
       if (isDuel) {
         const maxWager = Math.min(Number(userRecord.challengePoints) || 0, Number(targetEntry.challengePoints) || 0);
         if (wagerPoints > maxWager) throw new Error("Wager cannot exceed the lower player's balance.");

@@ -657,10 +657,29 @@
     });
 
     document.querySelector("#reset-hunt-btn").addEventListener("click", async () => {
-      if (!confirm("Reset Pirate Hunt eliminations, wins, losses to 0 and clear start time?")) return;
-      await update(ref(db, "session/fortnite"), { eliminations: 0, wins: 0, losses: 0, startTime: "" });
+      if (!confirm("Reset Pirate Hunt eliminations, wins, losses, treasure quantities to 0, and clear start time?")) return;
+
+      const updates = {
+        "session/fortnite": { eliminations: 0, wins: 0, losses: 0, startTime: "" }
+      };
+
+      const fnBoardEntry = Object.entries(boardsCache).find(
+        ([id, b]) => id === "1405013164" || String(b?.name || "").trim().toLowerCase() === "fortnite"
+      );
+      if (fnBoardEntry) {
+        const [fnBoardId, fnBoard] = fnBoardEntry;
+        const existingTreasures = Array.isArray(fnBoard.treasures) ? fnBoard.treasures : [];
+        if (existingTreasures.length > 0) {
+          updates[`leaderboards/${fnBoardId}/treasures`] = existingTreasures.map(t => ({
+            icon: t.icon || "",
+            quantity: 0
+          }));
+        }
+      }
+
+      await update(ref(db), updates);
       document.querySelector("#fn-start").value = "";
-      showToast("Pirate Hunt stats reset and start time cleared.");
+      showToast("Pirate Hunt stats and treasure quantities reset to 0!");
     });
 
     function detectMissingUsersFromBoards() {

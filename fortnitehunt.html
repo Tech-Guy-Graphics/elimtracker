@@ -3,135 +3,249 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17120a">
-  <title>Pirate Token Hunt</title>
-  <link rel="icon" type="image/png" href="icon.png">
+  <title>Pirate Token Hunt — Elimination Leaderboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--ink:#17120a;--panel:#261e0f;--soft:#3b2c14;--line:#725b2a;--paper:#fff3ce;--muted:#c5b88e;--lime:#e9b64d;--green:#e9b64d;--blue:#b57712;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
+    :root{
+      color-scheme:dark;
+      --bg:#0d1016;
+      --bg-card:#151a24;
+      --ink:#f3f6fa;
+      --muted:#9aa5b4;
+      --line:#252d3c;
+      --accent:#f3c75e;
+      --gold:#f3c75e;
+      --silver:#d3dde9;
+      --bronze:#df9a64;
+      --soft:#1d2433;
+      --display:"Barlow Condensed",Impact,sans-serif;
+      --body:"DM Sans","Segoe UI",sans-serif;
+    }
     *{box-sizing:border-box}
-    body{min-width:320px;margin:0;background-color:var(--ink);background-image:radial-gradient(ellipse at 90% 0%,#d6941838,transparent 35%),repeating-linear-gradient(135deg,transparent 0 34px,#ffffff03 34px 35px);color:var(--paper);font:14px var(--body)}
+    body{margin:0;color:var(--ink);font:15px/1.5 var(--body);background:var(--bg);min-height:100vh}
+    .page{width:min(100%,1080px);margin:0 auto;padding:24px 20px 64px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px}
+    .brand-dot{width:10px;height:10px;border-radius:2px;background:var(--accent)}
+    .nav-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .nav-pill{display:inline-flex;align-items:center;gap:6px;padding:0 12px;min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg-card);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+    .nav-pill:hover{border-color:var(--accent);color:var(--accent)}
+    .nav-pill.active{border-color:var(--accent);background:#f3c75e1c;color:var(--accent)}
+
+    /* Top-right Account Profile Container (matches index.html) */
+    .account{position:relative;display:flex;align-items:center;gap:8px}
+    .signin-button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg-card);color:var(--ink);font:600 13px var(--body);cursor:pointer;text-decoration:none}
+    .signin-button:hover{border-color:var(--accent)}
+    .account-trigger{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 10px 3px 4px;border:1px solid var(--line);border-radius:999px;background:var(--bg-card);color:var(--ink);font:600 13px var(--body);cursor:pointer}
+    .account-trigger:hover{border-color:var(--accent)}
+    .account-photo{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--soft)}
+    .account-greeting{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .account-menu{position:absolute;top:44px;right:0;z-index:20;width:min(320px,calc(100vw - 32px));border:1px solid var(--line);border-radius:10px;background:#121722;box-shadow:0 14px 36px #000b;overflow:hidden}
+    .profile-menu-identity{padding:16px;background:var(--soft);background-size:cover;background-position:center;border-bottom:1px solid var(--line);position:relative}
+    .profile-menu-identity::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,16,22,0.52),rgba(13,16,22,0.88))}
+    .profile-menu-identity-content{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
+    .menu-photo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);background:var(--bg-card)}
+    .menu-name{margin:0;font-weight:700;font-size:15px}
+    .menu-sub{margin:2px 0 0;color:var(--muted);font-size:12px}
+    .menu-body{padding:12px 16px;display:grid;gap:8px}
+    .menu-stat{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+    .menu-stat strong{color:var(--accent);font-size:13px}
+    .menu-uid{margin:0;font-size:11px;color:var(--muted);word-break:break-all;font-family:monospace}
+    .menu-actions{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:#0f131d}
+    .menu-btn{flex:1;min-height:32px;border:1px solid var(--line);border-radius:6px;background:var(--bg-card);color:var(--ink);font:600 12px var(--body);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+    .menu-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+    .hero{padding:24px;border:1px solid #f3c75e55;border-radius:10px;background:linear-gradient(135deg,#1d170f,#141923);margin-bottom:24px}
+    .eyebrow{margin:0 0 6px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .hero-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    h1{margin:0;font:900 clamp(32px,5vw,48px)/1 var(--display);letter-spacing:.02em;text-transform:uppercase;color:#f7d982}
+    .timer-box{padding:10px 16px;border:1px solid #f3c75e55;border-radius:8px;background:#0f1219;text-align:right}
+    .timer-label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+    .timer-val{font:800 28px/1.1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
+    .stat-card{padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#101520}
+    .stat-label{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .stat-value{display:block;margin-top:4px;font:800 32px/1 var(--display);color:var(--ink)}
+
+    .section-card{border:1px solid var(--line);border-radius:10px;background:var(--bg-card);padding:20px;margin-bottom:22px}
+    .section-title{margin:0 0 14px;font:800 22px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
+
+    .treasure-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+    .treasure-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px;border:1px solid var(--line);border-radius:8px;background:#101520}
+    .treasure-item img{width:54px;height:54px;object-fit:contain}
+    .treasure-qty{font:800 24px/1 var(--display);color:var(--accent)}
+
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+    table{width:100%;border-collapse:collapse}
+    th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line);background:#101520}
+    td{padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+    tr:last-child td{border-bottom:0}
+    .place{font:800 20px/1 var(--display);color:var(--muted);width:54px}
+    .place-1{color:var(--gold)}
+    .place-2{color:var(--silver)}
+    .place-3{color:var(--bronze)}
+    .player-cell{display:flex;align-items:center;gap:12px}
+    .avatar{width:38px;height:38px;border-radius:6px;background:var(--soft);display:grid;place-items:center;font-weight:800;overflow:hidden;flex-shrink:0}
+    .avatar img{width:100%;height:100%;object-fit:cover}
+    .player-name{font-weight:700;display:block}
+    .player-user{font-size:12px;color:var(--muted)}
+    .you-badge{margin-left:8px;padding:2px 6px;border-radius:4px;background:#f3c75e24;color:var(--accent);font-size:10px;font-weight:800;text-transform:uppercase}
+    .elims-cell{text-align:right;font:800 22px/1 var(--display);color:var(--accent)}
     [hidden]{display:none!important}
-    .page{width:min(1120px,calc(100% - 32px));margin:auto}
-    .topbar{min-height:62px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:10px}
-    .brand img{width:34px;height:34px;display:block}
-    .nav-btn{display:inline-flex;min-height:36px;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--paper);text-decoration:none;font-size:12px;font-weight:700;cursor:pointer}
-    .nav-btn:hover{border-color:var(--lime);background:var(--soft)}
-    .hero{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;padding:48px 0 32px}
-    h1{margin:0;font:900 clamp(48px,9vw,92px)/.85 var(--display);text-transform:uppercase;color:#f3c75e;background:linear-gradient(110deg,#fff1ad 0%,#f3c75e 52%,#c77d16 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-    .access-panel{margin-bottom:28px;padding:22px;border:1px solid var(--line);background:var(--panel)}
-    .access-panel h2{margin:0 0 10px;font:800 24px var(--display);text-transform:uppercase}
-    .session-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:18px;border:1px solid var(--line);background:var(--panel)}
-    .session-stat{padding:14px 16px}.session-stat+.session-stat{border-left:1px solid var(--line)}.session-stat-label{display:block;margin-bottom:5px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase}.session-stat-value{display:block;color:var(--lime);font:800 28px/1 var(--display)}
-    .treasure-board{margin-bottom:18px;border:1px solid var(--line);background:var(--panel)}.treasure-toolbar{padding:12px 16px;border-bottom:1px solid var(--line)}.treasure-toolbar h2{margin:0;font:800 22px var(--display);text-transform:uppercase}.treasure-list{display:flex;flex-wrap:wrap;gap:16px;padding:16px}.treasure-item{display:grid;width:82px;justify-items:center;gap:6px}.treasure-icon{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 3px 8px #0008)}.treasure-quantity{color:var(--paper);font:800 16px/1 var(--display)}
-    .board{border:1px solid var(--line);background:var(--panel);overflow:hidden}
-    .board-header{padding:14px 18px;border-bottom:1px solid var(--line)}.board-header h2{margin:0;font:800 22px var(--display);text-transform:uppercase}
-    .entry{display:grid;grid-template-columns:56px minmax(0,1fr) 90px;align-items:center;column-gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
-    .rank{font:800 24px var(--display);color:var(--muted)}.elims{font:800 25px var(--display);color:var(--lime);text-align:right}
-    .avatar{position:relative;display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:3px;background:var(--soft);color:var(--lime);font:800 16px var(--display);text-transform:uppercase}
-    .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .footer{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 32px;color:var(--muted);font-size:11px}
-    .footer a{color:var(--muted);text-underline-offset:3px}.footer a:hover{color:var(--paper)}
   </style>
 </head>
 <body>
   <div class="page">
     <header class="topbar">
-      <div class="brand"><a href="index.html?game=Fortnite"><img src="icon.png" alt=""></a></div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <span id="hunt-user-greeting" style="font-size:12px;font-weight:600;color:var(--paper)" hidden></span>
-        <a class="nav-btn" href="index.html?game=Fortnite">Back to Fortnite Leaderboard</a>
-        <button class="nav-btn" id="hunt-signout-btn" type="button" hidden>Sign out</button>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <a class="brand" href="index.html">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>Elimination Leaderboard</span>
+        </a>
+        <nav class="nav-links" aria-label="Views">
+          <a class="nav-pill" href="index.html">Main Leaderboard</a>
+          <a class="nav-pill active" href="pirate-token-hunt.html">Pirate Token Hunt</a>
+          <a class="nav-pill" id="admin-nav-link" href="admin.html" hidden>Admin Panel</a>
+        </nav>
       </div>
-    </header>
-    <main>
-      <section class="hero">
-        <div><h1>Pirate Token<br>Hunt</h1><p style="color:var(--muted);margin:14px 0 0">Track the crew and treasure discovered in Firebase.</p></div>
-      </section>
 
-      <section class="access-panel" id="hunt-login-panel">
-        <div id="hunt-login-box">
-          <h2>Sign in to View Pirate Hunt</h2>
-          <p style="color:var(--muted);margin:0 0 16px">Sign in with your approved Google or Discord account to load live Fortnite hunt stats.</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="nav-btn" id="hunt-google-signin" type="button" style="background:var(--lime);color:var(--ink);border-color:var(--lime)">Continue with Google</button>
-            <button class="nav-btn" id="hunt-discord-signin" type="button" style="background:#5865F2;color:#fff;border-color:#5865F2">Continue with Discord</button>
+      <div class="account">
+        <div id="signin-group" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="signin-button" id="google-signin-btn" type="button">Google Sign In</button>
+          <button class="signin-button" id="discord-signin-btn" type="button">Discord Sign In</button>
+        </div>
+
+        <button class="account-trigger" id="account-trigger" type="button" hidden aria-expanded="false">
+          <img class="account-photo" id="account-photo" src="" alt="" hidden>
+          <span class="account-greeting" id="account-greeting">Hi, Player</span>
+        </button>
+
+        <div class="account-menu" id="account-menu" hidden>
+          <div class="profile-menu-identity" id="profile-menu-identity">
+            <div class="profile-menu-identity-content">
+              <img class="menu-photo" id="menu-photo" src="" alt="" hidden>
+              <div>
+                <p class="menu-name" id="menu-name">Player</p>
+                <p class="menu-sub" id="menu-sub">Signed In</p>
+              </div>
+            </div>
+          </div>
+          <div class="menu-body">
+            <div class="menu-stat"><span>Challenge Points</span><strong id="menu-points">0 pts</strong></div>
+            <p class="menu-uid" id="menu-uid"></p>
+          </div>
+          <div class="menu-actions">
+            <a class="menu-btn" id="menu-admin-link" href="admin.html" hidden>Admin Panel</a>
+            <button class="menu-btn" id="signout-btn" type="button">Sign Out</button>
           </div>
         </div>
-        <div id="hunt-denied-box" hidden>
-          <h2>Access Denied</h2>
-          <p style="color:var(--muted)">Your account is not approved. Contact TGG for help.</p>
-          <button class="nav-btn" id="hunt-denied-signout" type="button">Sign out</button>
-        </div>
-      </section>
-
-      <div id="hunt-member-content" hidden>
-        <section class="session-stats">
-          <div class="session-stat"><span class="session-stat-label">Fortnite Eliminations</span><strong class="session-stat-value" id="session-elims">--</strong></div>
-          <div class="session-stat"><span class="session-stat-label">Fortnite Wins</span><strong class="session-stat-value" id="session-wins">--</strong></div>
-          <div class="session-stat"><span class="session-stat-label">Fortnite Losses</span><strong class="session-stat-value" id="session-losses">--</strong></div>
-        </section>
-        <section class="treasure-board">
-          <div class="treasure-toolbar"><h2>Treasure Found</h2></div>
-          <div class="treasure-list" id="treasure-list"><span id="treasure-empty" style="color:var(--muted)">No treasure found yet.</span></div>
-        </section>
-        <section class="board">
-          <div class="board-header"><h2>Fortnite Standings</h2></div>
-          <div id="leaderboard"></div>
-        </section>
-        <footer class="footer">
-          <a href="privacy.html">Privacy Policy</a>
-          <span>Powered by Tech Guy Graphics</span>
-        </footer>
       </div>
-    </main>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">Special Event Tracker</p>
+      <div class="hero-head">
+        <h1>Pirate Token Hunt</h1>
+        <div class="timer-box">
+          <span class="timer-label">Hunt Uptime</span>
+          <span class="timer-val" id="hunt-timer">--:--:--</span>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Hunt Eliminations</span>
+          <span class="stat-value" id="hunt-elims">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Hunt Wins</span>
+          <span class="stat-value" id="hunt-wins">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Hunt Losses</span>
+          <span class="stat-value" id="hunt-losses">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Start Time (ET)</span>
+          <span class="stat-value" id="hunt-start" style="font-size:20px;padding-top:6px">Not Started</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card" id="treasure-section">
+      <h2 class="section-title">Pirate Hunt Treasures</h2>
+      <div class="treasure-grid" id="treasure-grid"></div>
+    </section>
+
+    <section class="section-card">
+      <h2 class="section-title">Fortnite Elimination Scoreboard</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:64px">Rank</th>
+              <th>Player</th>
+              <th style="text-align:right">Eliminations</th>
+            </tr>
+          </thead>
+          <tbody id="fn-scoreboard-tbody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <script type="module">
     import {
       auth, db, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, signOut,
-      ref, onValue, startDiscordOAuth, extractDiscordTokenFromUrl, getUserRecord, getUserRecordByDiscordId, normalizeRowsFromBoard
+      onValue, ref, startDiscordOAuth, extractDiscordTokenFromUrl,
+      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, normalizeRowsFromBoard
     } from "./firebase-bridge.js";
 
-    let dataBound = false;
-    const esc = (v) => String(v ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/"/g, "&quot;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;");
+    let currentUserRecord = null;
+    let huntStartStr = "";
+    let fnBoardData = null;
 
+    const esc = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
-    document.querySelector("#hunt-google-signin").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider()));
-    document.querySelector("#hunt-discord-signin").addEventListener("click", () => startDiscordOAuth());
-
-    const doSignOut = async () => {
+    document.querySelector("#google-signin-btn").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider()));
+    document.querySelector("#discord-signin-btn").addEventListener("click", () => startDiscordOAuth());
+    document.querySelector("#account-trigger").addEventListener("click", () => {
+      const menu = document.querySelector("#account-menu");
+      menu.hidden = !menu.hidden;
+    });
+    document.querySelector("#signout-btn").addEventListener("click", async () => {
       localStorage.removeItem("discordId");
       await signOut(auth);
-      window.location.href = "fortnitehunt.html";
-    };
-    document.querySelector("#hunt-signout-btn").addEventListener("click", doSignOut);
-    document.querySelector("#hunt-denied-signout").addEventListener("click", doSignOut);
+      window.location.reload();
+    });
 
-    async function handleDiscordReturn() {
+    async function handleDiscordRedirect() {
       const token = extractDiscordTokenFromUrl();
       if (!token) return false;
       try {
         if (!auth.currentUser) await signInAnonymously(auth);
         const res = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${token}` } });
-        const data = await res.json();
-        if (data && data.id) {
-          localStorage.setItem("discordId", data.id);
+        const profile = await res.json();
+        if (profile && profile.id) {
+          localStorage.setItem("discordId", profile.id);
+          await syncDiscordProfileToFirebase(profile);
           history.replaceState(null, "", window.location.pathname);
-          await verifyAndLoad(auth.currentUser);
+          await applyUserState(auth.currentUser);
           return true;
         }
       } catch (e) {}
       return false;
     }
 
-    async function verifyAndLoad(user) {
+    async function applyUserState(user) {
       let record = null;
       const storedDiscordId = localStorage.getItem("discordId");
       if (storedDiscordId) {
@@ -141,97 +255,148 @@
         record = await getUserRecord(user.uid);
       }
 
+      currentUserRecord = record;
+      const signinGroup = document.querySelector("#signin-group");
+      const trigger = document.querySelector("#account-trigger");
+
       if (!record) {
-        document.querySelector("#hunt-login-panel").hidden = false;
-        document.querySelector("#hunt-member-content").hidden = true;
-        if (storedDiscordId || (user && !user.isAnonymous)) {
-          document.querySelector("#hunt-login-box").hidden = true;
-          document.querySelector("#hunt-denied-box").hidden = false;
-        }
+        signinGroup.hidden = false;
+        trigger.hidden = true;
+        document.querySelector("#account-menu").hidden = true;
+        document.querySelector("#admin-nav-link").hidden = true;
+        renderFortniteBoard();
         return;
       }
 
-      document.querySelector("#hunt-login-panel").hidden = true;
-      document.querySelector("#hunt-member-content").hidden = false;
-      document.querySelector("#hunt-signout-btn").hidden = false;
-      const greeting = document.querySelector("#hunt-user-greeting");
-      greeting.textContent = `Hi, ${record.leaderboardName || user?.displayName || "Player"}`;
-      greeting.hidden = false;
+      signinGroup.hidden = true;
+      trigger.hidden = false;
 
-      if (!dataBound) {
-        dataBound = true;
-        bindHuntData();
+      const displayName = record.leaderboardName || user?.displayName || "Player";
+      document.querySelector("#account-greeting").textContent = `Hi, ${displayName}`;
+      document.querySelector("#menu-name").textContent = displayName;
+      document.querySelector("#menu-sub").textContent = user?.email || (record.discordId ? `Discord ID: ${record.discordId}` : "Approved Player");
+      document.querySelector("#menu-points").textContent = `${Number(record.challengePoints) || 0} pts`;
+      document.querySelector("#menu-uid").textContent = `UID: ${record.uid || "N/A"} | Discord: ${record.discordId || "N/A"}`;
+
+      const photo = record.profileImageUrl || record.profileImage || user?.photoURL || "";
+      if (photo) {
+        document.querySelector("#account-photo").src = photo;
+        document.querySelector("#account-photo").hidden = false;
+        document.querySelector("#menu-photo").src = photo;
+        document.querySelector("#menu-photo").hidden = false;
       }
+
+      const menuHeader = document.querySelector("#profile-menu-identity");
+      if (record.discordBannerUrl) {
+        menuHeader.style.backgroundImage = `url('${record.discordBannerUrl}')`;
+        menuHeader.style.backgroundColor = "";
+      } else if (record.discordAccentColor) {
+        menuHeader.style.backgroundImage = "none";
+        menuHeader.style.backgroundColor = record.discordAccentColor;
+      }
+
+      const isAdmin = record.isAdmin === true;
+      document.querySelector("#admin-nav-link").hidden = !isAdmin;
+      document.querySelector("#menu-admin-link").hidden = !isAdmin;
+
+      renderFortniteBoard();
     }
 
     onAuthStateChanged(auth, async (user) => {
-      const handled = await handleDiscordReturn();
-      if (!handled) await verifyAndLoad(user);
+      const handled = await handleDiscordRedirect();
+      if (!handled) await applyUserState(user);
     });
 
-    function bindHuntData() {
-      onValue(ref(db, "session"), (snap) => {
-        const data = snap.val() || {};
-        const fn = data.fortnite || {};
-        document.querySelector("#session-elims").textContent = (Number(fn.eliminations) || 0).toLocaleString();
-        document.querySelector("#session-wins").textContent = (Number(fn.wins) || 0).toLocaleString();
-        document.querySelector("#session-losses").textContent = (Number(fn.losses) || 0).toLocaleString();
-      });
-
-      onValue(ref(db, "leaderboards"), (snap) => {
-        const boards = snap.val() || {};
-        const fnBoard = Object.values(boards).find(b => String(b.name || "").trim().toLowerCase() === "fortnite");
-        if (!fnBoard) return;
-
-        const rows = normalizeRowsFromBoard(fnBoard);
-        const treasures = Array.isArray(fnBoard.treasures) ? fnBoard.treasures : [];
-        const tList = document.querySelector("#treasure-list");
-        tList.replaceChildren();
-        let hasTreasure = false;
-
-        const itemsToRender = treasures.length
-          ? treasures
-          : rows.map(r => ({ icon: r[8], quantity: r[9] })).filter(t => t.icon || t.quantity);
-
-        itemsToRender.forEach(t => {
-          const iconUrl = String(t.icon || "").trim();
-          const qty = Number(t.quantity) || 0;
-          if (qty > 0 && /^https?:\/\//i.test(iconUrl)) {
-            hasTreasure = true;
-            const item = document.createElement("div");
-            item.className = "treasure-item";
-            item.innerHTML = `<img class="treasure-icon" src="${esc(iconUrl)}" alt=""><span class="treasure-quantity">×${qty}</span>`;
-            tList.append(item);
-          }
-        });
-        document.querySelector("#treasure-empty").style.display = hasTreasure ? "none" : "block";
-
-        const boardEl = document.querySelector("#leaderboard");
-        boardEl.replaceChildren(...rows.map((r, idx) => {
-          const name = String(r[2] || "").trim();
-          const username = String(r[3] || "").trim();
-          const imgUrl = String(r[0] || "").trim();
-          const div = document.createElement("div");
-          div.className = "entry";
-          div.innerHTML = `
-            <span class="rank">${Number(r[6]) || idx + 1}</span>
-            <div style="display:flex;align-items:center;gap:10px;min-width:0">
-              <div class="avatar"><span>${esc(name.slice(0, 1))}</span></div>
-              <div style="min-width:0"><strong style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</strong><small style="color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(username)}</small></div>
-            </div>
-            <div class="elims">${(Number(r[1]) || 0).toLocaleString()}</div>
-          `;
-          if (imgUrl) {
-            const img = document.createElement("img");
-            img.src = imgUrl;
-            img.alt = "";
-            img.addEventListener("error", () => img.remove());
-            div.querySelector(".avatar").append(img);
-          }
-          return div;
-        }));
-      });
+    function parseEtStartTime(str) {
+      const m = String(str || "").trim().match(/^(\d{2}):(\d{2}):(\d{2})\s+(\d{2})\/(\d{2})\/(\d{2})$/);
+      if (!m) return null;
+      const [, hh, mm, ss, dd, mo, yy] = m;
+      return Date.UTC(2000 + Number(yy), Number(mo) - 1, Number(dd), Number(hh) + 5, Number(mm), Number(ss));
     }
+
+    setInterval(() => {
+      const timerEl = document.querySelector("#hunt-timer");
+      if (!huntStartStr) {
+        timerEl.textContent = "--:--:--";
+        return;
+      }
+      const startMs = parseEtStartTime(huntStartStr);
+      if (!startMs) {
+        timerEl.textContent = huntStartStr;
+        return;
+      }
+      const diffSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+      const h = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+      const s = String(diffSec % 60).padStart(2, "0");
+      timerEl.textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+    onValue(ref(db, "session/fortnite"), (snap) => {
+      const fn = snap.val() || {};
+      document.querySelector("#hunt-elims").textContent = (Number(fn.eliminations) || 0).toLocaleString();
+      document.querySelector("#hunt-wins").textContent = (Number(fn.wins) || 0).toLocaleString();
+      document.querySelector("#hunt-losses").textContent = (Number(fn.losses) || 0).toLocaleString();
+      huntStartStr = String(fn.startTime || "").trim();
+      document.querySelector("#hunt-start").textContent = huntStartStr || "Not Started";
+      if (!huntStartStr) document.querySelector("#hunt-timer").textContent = "--:--:--";
+    });
+
+    function renderFortniteBoard() {
+      if (!fnBoardData) return;
+      const treasures = Array.isArray(fnBoardData.treasures) ? fnBoardData.treasures : [];
+      const treasureGrid = document.querySelector("#treasure-grid");
+      if (!treasures.length) {
+        treasureGrid.innerHTML = `<p style="color:var(--muted);margin:0">No treasure items configured yet.</p>`;
+      } else {
+        treasureGrid.replaceChildren(...treasures.map(t => {
+          const card = document.createElement("div");
+          card.className = "treasure-item";
+          card.innerHTML = `
+            <img src="${esc(t.icon || "")}" alt="Treasure">
+            <span class="treasure-qty">×${Number(t.quantity) || 0}</span>
+          `;
+          return card;
+        }));
+      }
+
+      const ownFnUser = String(
+        Object.entries(currentUserRecord?.gameAccounts || {}).find(([g]) => g.trim().toLowerCase() === "fortnite")?.[1] || ""
+      ).trim().toLowerCase();
+
+      const rows = normalizeRowsFromBoard(fnBoardData)
+        .filter(r => r && (r[2] || r[3]))
+        .sort((a, b) => (Number(a[6]) || 999) - (Number(b[6]) || 999) || (Number(b[1]) || 0) - (Number(a[1]) || 0));
+
+      const tbody = document.querySelector("#fn-scoreboard-tbody");
+      tbody.replaceChildren(...rows.map((r, idx) => {
+        const place = Number(r[6]) || (idx + 1);
+        const name = String(r[2] || r[3] || "Unnamed");
+        const gameUser = String(r[3] || "");
+        const isYou = ownFnUser && gameUser.trim().toLowerCase() === ownFnUser;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="place place-${Math.min(place, 3)}">#${place}</td>
+          <td>
+            <div class="player-cell">
+              <div class="avatar">${r[0] ? `<img src="${esc(r[0])}" alt="">` : esc(name.slice(0, 1))}</div>
+              <div>
+                <span class="player-name">${esc(name)}${isYou ? '<span class="you-badge">You</span>' : ""}</span>
+                <span class="player-user">${esc(gameUser)}</span>
+              </div>
+            </div>
+          </td>
+          <td class="elims-cell">${(Number(r[1]) || 0).toLocaleString()}</td>
+        `;
+        return tr;
+      }));
+    }
+
+    onValue(ref(db, "leaderboards"), (snap) => {
+      const boards = snap.val() || {};
+      fnBoardData = boards["1405013164"] || Object.values(boards).find(b => String(b?.name || "").trim().toLowerCase() === "fortnite") || null;
+      renderFortniteBoard();
+    });
   </script>
 </body>
 </html>
