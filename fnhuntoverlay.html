@@ -89,11 +89,12 @@
     let treasureHoursEndStr = "";
 
     const esc = (v) => String(v ?? "")
-      .replace(/&/g, "&")
-      .replace(/"/g, """)
-      .replace(/'/g, "'")
-      .replace(/</g, "<")
-      .replace(/>/g, ">");
+  .replace(/&/g, "&amp;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;") // or "&apos;"
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;");
+
 
     function num(v) {
       const n = Number.parseInt(String(v ?? "").replace(/,/g, ""), 10);
