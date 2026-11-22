@@ -49,6 +49,8 @@
     .field{display:grid;gap:5px}
     .field label{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
     .field input,.field select{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper)}
+    .checkbox-field{display:flex!important;align-items:center;gap:8px;cursor:pointer;color:var(--paper)!important;font-size:12px!important;text-transform:none!important;letter-spacing:0!important;margin-top:4px}
+    .checkbox-field input[type="checkbox"]{width:17px;height:17px;accent-color:#f3c75e;margin:0}
     .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:3px;background:var(--ink)}
     table{width:100%;border-collapse:collapse;min-width:780px}
     th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;vertical-align:middle}
@@ -195,6 +197,14 @@
                   <input id="fn-start" type="text" placeholder="18:30:00 12/11/26" style="flex:1">
                   <button class="btn" id="fn-now-btn" type="button">Set Now</button>
                 </div>
+                <label class="checkbox-field">
+                  <input id="fn-treasure-hours-enabled" type="checkbox">
+                  <span>Treasure Hours</span>
+                </label>
+              </div>
+              <div class="field" id="fn-treasure-hours-end-wrap" hidden>
+                <label>Treasure Hours End Time ET (HH:mm:ss dd/MM/yy)</label>
+                <input id="fn-treasure-hours-end" type="text" placeholder="23:00:00 21/11/26">
               </div>
             </div>
           </div>
@@ -230,7 +240,7 @@
     import {
       auth, db, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, signOut,
       ref, get, set, update, remove, onValue, startDiscordOAuth, extractDiscordTokenFromUrl,
-      getUserRecord, getUserRecordByDiscordId, normalizeRowsFromBoard
+      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, normalizeRowsFromBoard
     } from "./firebase-bridge.js";
 
     let boardsCache = {};
@@ -241,7 +251,7 @@
     const esc = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")
   .replace(/"/g, "&quot;")
-  .replace(/'/g, "&#39;")
+  .replace(/'/g, "&#39;") // or &apos;
   .replace(/</g, "&lt;")
   .replace(/>/g, "&gt;");
 
@@ -252,6 +262,16 @@
       clearTimeout(toastEl._t);
       toastEl._t = setTimeout(() => toastEl.hidden = true, 4000);
     }
+
+    const thEnabledEl = document.querySelector("#fn-treasure-hours-enabled");
+    const thEndWrapEl = document.querySelector("#fn-treasure-hours-end-wrap");
+    const thEndInputEl = document.querySelector("#fn-treasure-hours-end");
+
+    function syncTreasureHoursVisibility() {
+      thEndWrapEl.hidden = !thEnabledEl.checked;
+      if (!thEnabledEl.checked) thEndInputEl.value = "";
+    }
+    thEnabledEl.addEventListener("change", syncTreasureHoursVisibility);
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -287,6 +307,7 @@
         const res = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${accessToken}` } });
         const data = await res.json();
         if (data && data.id) {
+          await syncDiscordProfileToFirebase(data);
           localStorage.setItem("discordId", data.id);
           history.replaceState(null, "", window.location.pathname);
           await evaluateAdminSession(auth.currentUser);
@@ -478,7 +499,6 @@
       const previewImg = tr.querySelector(".avatar-preview");
       previewImg.addEventListener("error", () => { previewImg.style.opacity = "0.2"; });
 
-      // Auto-fill read-only name and avatar when typing a matching Game Username on a new row
       tr.querySelector('[data-col="3"]')?.addEventListener("input", (e) => {
         const u = findMatchingUserForRow(boardName, e.target.value, "");
         if (u) {
@@ -617,6 +637,9 @@
       document.querySelector("#fn-wins").value = Number(fn.wins) || 0;
       document.querySelector("#fn-losses").value = Number(fn.losses) || 0;
       document.querySelector("#fn-start").value = fn.startTime || "";
+      thEnabledEl.checked = Boolean(fn.treasureHoursEnabled);
+      thEndWrapEl.hidden = !thEnabledEl.checked;
+      thEndInputEl.value = fn.treasureHoursEnabled ? (fn.treasureHoursEndTime || "") : "";
     }
 
     document.querySelector("#fn-now-btn").addEventListener("click", () => {
@@ -643,7 +666,9 @@
           eliminations: Number(document.querySelector("#fn-elims").value) || 0,
           wins: Number(document.querySelector("#fn-wins").value) || 0,
           losses: Number(document.querySelector("#fn-losses").value) || 0,
-          startTime: document.querySelector("#fn-start").value.trim()
+          startTime: document.querySelector("#fn-start").value.trim(),
+          treasureHoursEnabled: thEnabledEl.checked,
+          treasureHoursEndTime: thEnabledEl.checked ? thEndInputEl.value.trim() : ""
         }
       };
       await set(ref(db, "session"), payload);
@@ -660,7 +685,14 @@
       if (!confirm("Reset Pirate Hunt eliminations, wins, losses, treasure quantities to 0, and clear start time?")) return;
 
       const updates = {
-        "session/fortnite": { eliminations: 0, wins: 0, losses: 0, startTime: "" }
+        "session/fortnite": {
+          eliminations: 0,
+          wins: 0,
+          losses: 0,
+          startTime: "",
+          treasureHoursEnabled: false,
+          treasureHoursEndTime: ""
+        }
       };
 
       const fnBoardEntry = Object.entries(boardsCache).find(
@@ -679,12 +711,13 @@
 
       await update(ref(db), updates);
       document.querySelector("#fn-start").value = "";
+      thEnabledEl.checked = false;
+      syncTreasureHoursVisibility();
       showToast("Pirate Hunt stats and treasure quantities reset to 0!");
     });
 
     function detectMissingUsersFromBoards() {
       const missingMap = new Map();
-      const existingUsers = Object.values(usersCache);
 
       for (const board of Object.values(boardsCache)) {
         const gameName = String(board.name || "").trim();
