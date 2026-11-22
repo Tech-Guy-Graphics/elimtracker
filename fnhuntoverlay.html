@@ -8,16 +8,33 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--paper:#f3f6fa;--muted:#aab5c4;--line:#ffffff2b;--accent:#f0c65b;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
+    :root{color-scheme:dark;--paper:#f3f6fa;--muted:#c5b48a;--line:#ffffff2b;--accent:#f0c65b;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
     *{box-sizing:border-box}
     body{padding:12px;margin:0;color:var(--paper);font:14px var(--body);background:transparent}
-    .overlay{width:min(100%,780px);margin:0 auto;filter:drop-shadow(0 5px 14px #0008)}
-    .heading{padding:12px 16px;border:1px solid var(--accent);background:#1a140ceF;border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .overlay{width:min(100%,820px);margin:0 auto;filter:drop-shadow(0 5px 14px #0008)}
+    .heading{padding:12px 16px;border:1px solid var(--accent);background:#1a140ceF;border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .game-title{font:800 26px var(--display);color:#f4d57e;margin:0;text-transform:uppercase}
-    .timer{font:800 24px var(--display);color:#f3f6fa;font-variant-numeric:tabular-nums}
-    .standings{border:1px solid #ffffff20;border-top:0;border-radius:0 0 6px 6px;overflow:hidden}
-    .entry{display:grid;grid-template-columns:54px 1fr 110px;align-items:center;padding:8px 16px;border-top:1px solid #ffffff20;background:#17140fe8}
+    .header-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .wl-box{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid #f0c65b55;border-radius:4px;background:#00000044;font:800 18px/1 var(--display);letter-spacing:.5px}
+    .wl-win{color:#6df29a}
+    .wl-loss{color:#ff846b}
+    .timer-block{text-align:right}
+    .timer-label{display:block;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+    .timer{font:800 22px/1 var(--display);color:#f3f6fa;font-variant-numeric:tabular-nums}
+    .treasure-timer{color:#f4d57e}
+
+    .items-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;border-left:1px solid #ffffff20;border-right:1px solid #ffffff20;background:#1e180ee8}
+    .items-label{font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--accent);margin-right:4px}
+    .treasure-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid #f0c65b55;border-radius:4px;background:#141009cc;font:800 16px/1 var(--display);color:#f4d57e}
+    .treasure-chip img{width:24px;height:24px;object-fit:contain;display:block}
+
+    .standings{border:1px solid #ffffff20;border-top:1px solid #ffffff20;border-radius:0 0 6px 6px;overflow:hidden}
+    .entry{display:grid;grid-template-columns:46px 1fr 110px;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid #ffffff20;background:#17140fe8}
     .entry:first-child{border-top:0}
+    .player-cell{display:flex;align-items:center;gap:10px;min-width:0}
+    .avatar{position:relative;width:34px;height:34px;flex:0 0 34px;border-radius:4px;border:1px solid #f0c65b66;background:#261f13;display:grid;place-items:center;overflow:hidden;font:800 15px var(--display);color:#f4d57e;text-transform:uppercase}
+    .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    .player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .you-tag{margin-left:8px;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
     .status{padding:12px 16px;border:1px solid var(--accent);border-radius:6px;background:#1a140ceF;color:var(--muted)}
     [hidden]{display:none!important}
@@ -27,8 +44,26 @@
   <main class="overlay" id="overlay-root">
     <header class="heading">
       <h1 class="game-title">Pirate Token Hunt</h1>
-      <div class="timer" id="uptime-timer">--:--:--</div>
+      <div class="header-meta">
+        <div class="wl-box" id="hunt-wl">
+          <span class="wl-win" id="hunt-wins">0W</span>
+          <span style="color:var(--muted)">/</span>
+          <span class="wl-loss" id="hunt-losses">0L</span>
+        </div>
+        <div class="timer-block">
+          <span class="timer-label">Hunt Time</span>
+          <div class="timer" id="uptime-timer">--:--:--</div>
+        </div>
+        <div class="timer-block" id="treasure-hours-wrap" hidden>
+          <span class="timer-label">Treasure Hours</span>
+          <div class="timer treasure-timer" id="treasure-hours-timer">--:--:--</div>
+        </div>
+      </div>
     </header>
+    <div class="items-bar" id="items-bar" hidden>
+      <span class="items-label">Hunt Items</span>
+      <div id="items-list" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"></div>
+    </div>
     <section class="standings" id="standings"></section>
   </main>
   <p class="status" id="status" hidden></p>
@@ -48,9 +83,22 @@
 
     let usersCache = {};
     let latestRows = [];
+    let latestTreasures = [];
     let huntStartTimeStr = "";
+    let treasureHoursEnabled = false;
+    let treasureHoursEndStr = "";
 
-    const esc = (v) => String(v ?? "").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+    const esc = (v) => String(v ?? "")
+      .replace(/&/g, "&")
+      .replace(/"/g, """)
+      .replace(/'/g, "'")
+      .replace(/</g, "<")
+      .replace(/>/g, ">");
+
+    function num(v) {
+      const n = Number.parseInt(String(v ?? "").replace(/,/g, ""), 10);
+      return Number.isFinite(n) ? n : 0;
+    }
 
     function resolveUserFromFirebase() {
       const list = Object.values(usersCache || {});
@@ -71,33 +119,86 @@
       return match ? String(match[1] || "").trim().toLowerCase() : "";
     }
 
-    function parseEtStartTime(str) {
+    function findProfileImageForRow(row) {
+      const rowImg = String(row?.[0] || "").trim();
+      const rowLbName = String(row?.[2] || "").trim().toLowerCase();
+      const rowGameUser = String(row?.[3] || "").trim().toLowerCase();
+
+      const matchedUser = Object.values(usersCache || {}).find(u => {
+        const fnAcc = Object.entries(u?.gameAccounts || {}).find(
+          ([g]) => g.trim().toLowerCase() === "fortnite"
+        )?.[1];
+        if (fnAcc && rowGameUser && String(fnAcc).trim().toLowerCase() === rowGameUser) return true;
+        if (rowLbName && String(u?.leaderboardName || "").trim().toLowerCase() === rowLbName) return true;
+        return false;
+      });
+
+      return String((matchedUser && (matchedUser.profileImageUrl || matchedUser.profileImage)) || rowImg || "").trim();
+    }
+
+    function parseEtDateTime(str) {
       const m = String(str || "").trim().match(/^(\d{2}):(\d{2}):(\d{2})\s+(\d{2})\/(\d{2})\/(\d{2})$/);
       if (!m) return null;
       const [, hh, mm, ss, dd, mo, yy] = m;
       const year = 2000 + Number(yy);
-      // Approximate Eastern Time offset (-05:00 EST / -04:00 EDT)
-      const utcGuess = Date.UTC(year, Number(mo) - 1, Number(dd), Number(hh) + 5, Number(mm), Number(ss));
-      return utcGuess;
+      return Date.UTC(year, Number(mo) - 1, Number(dd), Number(hh) + 5, Number(mm), Number(ss));
+    }
+
+    function formatClock(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const h = String(Math.floor(s / 3600)).padStart(2, "0");
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const sec = String(s % 60).padStart(2, "0");
+      return `${h}:${m}:${sec}`;
     }
 
     setInterval(() => {
       const timerEl = document.querySelector("#uptime-timer");
       if (!huntStartTimeStr) {
         timerEl.textContent = "--:--:--";
-        return;
+      } else {
+        const startMs = parseEtDateTime(huntStartTimeStr);
+        timerEl.textContent = startMs ? formatClock((Date.now() - startMs) / 1000) : huntStartTimeStr;
       }
-      const startMs = parseEtStartTime(huntStartTimeStr);
-      if (!startMs) {
-        timerEl.textContent = huntStartTimeStr;
-        return;
+
+      const thWrap = document.querySelector("#treasure-hours-wrap");
+      const thTimer = document.querySelector("#treasure-hours-timer");
+      const endMs = parseEtDateTime(treasureHoursEndStr);
+      if (treasureHoursEnabled && endMs) {
+        thWrap.hidden = false;
+        const remSec = Math.floor((endMs - Date.now()) / 1000);
+        thTimer.textContent = remSec > 0 ? formatClock(remSec) : "00:00:00";
+      } else {
+        thWrap.hidden = true;
       }
-      const diffSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-      const h = String(Math.floor(diffSec / 3600)).padStart(2, "0");
-      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
-      const s = String(diffSec % 60).padStart(2, "0");
-      timerEl.textContent = `${h}:${m}:${s}`;
     }, 1000);
+
+    function renderHuntItems() {
+      const bar = document.querySelector("#items-bar");
+      const listEl = document.querySelector("#items-list");
+      const activeItems = (Array.isArray(latestTreasures) ? latestTreasures : [])
+        .filter(t => t && num(t.quantity) > 0 && String(t.icon || "").trim());
+
+      if (!activeItems.length) {
+        bar.hidden = true;
+        listEl.replaceChildren();
+        return;
+      }
+
+      bar.hidden = false;
+      listEl.replaceChildren(...activeItems.map(item => {
+        const chip = document.createElement("span");
+        chip.className = "treasure-chip";
+        const img = document.createElement("img");
+        img.src = item.icon;
+        img.alt = "Hunt Item";
+        img.addEventListener("error", () => chip.remove());
+        const qty = document.createElement("span");
+        qty.textContent = `×${num(item.quantity).toLocaleString()}`;
+        chip.append(img, qty);
+        return chip;
+      }));
+    }
 
     function renderStandings() {
       const root = document.querySelector("#overlay-root");
@@ -118,27 +219,44 @@
       root.hidden = false;
       statusEl.hidden = true;
 
-      const sorted = [...latestRows]
-        .filter(r => r && (r[2] || r[3]))
-        .sort((a, b) => (Number(a[6]) || 999) - (Number(b[6]) || 999) || (Number(b[1]) || 0) - (Number(a[1]) || 0));
+      // Hide all inactive players (r[5] must be truthy)
+      const activeSorted = [...latestRows]
+        .filter(r => Array.isArray(r) && (r[2] || r[3]) && Boolean(r[5]))
+        .sort((a, b) => (num(a[6]) || 999) - (num(b[6]) || 999) || num(b[1]) - num(a[1]));
 
       const ownIdx = ownFortniteUser
-        ? sorted.findIndex(r => String(r[3] || "").trim().toLowerCase() === ownFortniteUser)
+        ? activeSorted.findIndex(r => String(r[3] || "").trim().toLowerCase() === ownFortniteUser)
         : -1;
 
-      const visible = sorted.slice(0, 4);
-      if (ownIdx > 3) visible[3] = sorted[ownIdx];
+      const visible = activeSorted.slice(0, 4);
+      if (ownIdx > 3) visible[3] = activeSorted[ownIdx];
 
       const standings = document.querySelector("#standings");
       standings.replaceChildren(...visible.map((r, idx) => {
         const isYou = ownFortniteUser && String(r[3] || "").trim().toLowerCase() === ownFortniteUser;
+        const displayName = String(r[2] || r[3] || "Player");
+        const avatarUrl = findProfileImageForRow(r);
+        const initial = esc(displayName.slice(0, 1));
+
         const div = document.createElement("article");
         div.className = "entry";
         div.innerHTML = `
-          <span style="font-size:24px;font-family:var(--display);font-weight:800;color:#f0c85c">${Number(r[6]) || idx + 1}</span>
-          <div><strong>${esc(r[2])}</strong>${isYou ? '<span class="you-tag">You</span>' : ""}</div>
-          <span style="text-align:right;font-size:20px;font-family:var(--display);font-weight:800;color:#f0c85c">${(Number(r[1]) || 0).toLocaleString()} elims</span>
+          <span style="font-size:24px;font-family:var(--display);font-weight:800;color:#f0c85c">${num(r[6]) || idx + 1}</span>
+          <div class="player-cell">
+            <div class="avatar"><span>${initial}</span></div>
+            <strong class="player-name">${esc(displayName)}</strong>${isYou ? '<span class="you-tag">You</span>' : ""}
+          </div>
+          <span style="text-align:right;font-size:20px;font-family:var(--display);font-weight:800;color:#f0c85c">${num(r[1]).toLocaleString()} elims</span>
         `;
+
+        if (avatarUrl) {
+          const img = document.createElement("img");
+          img.src = avatarUrl;
+          img.alt = "";
+          img.loading = "lazy";
+          img.addEventListener("error", () => img.remove());
+          div.querySelector(".avatar").append(img);
+        }
         return div;
       }));
     }
@@ -151,6 +269,10 @@
     onValue(ref(db, "session/fortnite"), (snap) => {
       const fn = snap.val() || {};
       huntStartTimeStr = String(fn.startTime || "").trim();
+      treasureHoursEnabled = Boolean(fn.treasureHoursEnabled);
+      treasureHoursEndStr = String(fn.treasureHoursEndTime || "").trim();
+      document.querySelector("#hunt-wins").textContent = `${num(fn.wins).toLocaleString()}W`;
+      document.querySelector("#hunt-losses").textContent = `${num(fn.losses).toLocaleString()}L`;
       if (!huntStartTimeStr) {
         document.querySelector("#uptime-timer").textContent = "--:--:--";
       }
@@ -158,9 +280,13 @@
 
     onValue(ref(db, "leaderboards"), (snap) => {
       const boards = snap.val() || {};
-      const fn = Object.values(boards).find(b => String(b.name || "").trim().toLowerCase() === "fortnite");
+      const fn = boards["1405013164"] || Object.values(boards).find(b => String(b?.name || "").trim().toLowerCase() === "fortnite");
       if (!fn) return;
-      latestRows = Array.isArray(fn.rows) ? fn.rows : [];
+      latestRows = Array.isArray(fn.rows) ? fn.rows : (fn.players ? Object.values(fn.players).map(p => [
+        p.image || "", p.eliminations || 0, p.name || "", p.gameUsername || "", p.character || "", Boolean(p.active), p.placement || 0
+      ]) : []);
+      latestTreasures = Array.isArray(fn.treasures) ? fn.treasures : [];
+      renderHuntItems();
       renderStandings();
     });
   </script>
