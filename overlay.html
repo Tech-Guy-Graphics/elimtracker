@@ -68,7 +68,9 @@
     .counter-digit[hidden],.counter-separator[hidden]{display:none}
     @media(max-width:520px){body{padding:7px}.heading{min-height:52px;padding:8px 11px}.game-title{font-size:22px}.record{gap:10px}.record-stat{font-size:28px}.entry{min-height:56px;grid-template-columns:39px minmax(0,1fr) 66px;column-gap:7px;padding:6px 10px}.rank{font-size:23px}.avatar{width:32px;height:32px;flex-basis:32px}.name{font-size:11px}.character{font-size:10px}.elims-label{font-size:7px}.elims{font-size:20px}.elimination-bubble{min-height:43px}.elimination-bubble img,.bubble-initial,.bubble-count{width:32px;height:32px;flex-basis:32px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-  .overlay.no-character-column .entry{grid-template-columns:54px minmax(0,1fr) 92px}\n    @media(max-width:520px){.overlay.no-character-column .entry{grid-template-columns:39px minmax(0,1fr) 66px}}\n    </style>
+    .overlay.no-character-column .entry{grid-template-columns:54px minmax(0,1fr) 92px}
+    @media(max-width:520px){.overlay.no-character-column .entry{grid-template-columns:39px minmax(0,1fr) 66px}}
+  </style>
 </head>
 <body>
   <main class="overlay" aria-label="Live leaderboard overlay" hidden>
@@ -133,7 +135,6 @@
     let unsubscribeLeaderboard = null;
     let previousWins = null;
     let previousLosses = null;
-    let previousPlaces = new Map();
     let previousEliminations = new Map();
     const eliminationBubbles = new Map();
     let hasLeaderboardSnapshot = false;
@@ -150,6 +151,7 @@
         name: String(row[2] ?? "").trim(),
         gameUsername: String(row[3] ?? "").trim(),
         character: String(row[4] ?? "").trim(),
+        active: Boolean(row[5]),
         placement: number(row[6])
       };
     }
@@ -178,7 +180,7 @@
         return list.find(u => String(u?.discordId || "").trim() === discordId) || null;
       }
       if (uid) {
-        return users[uid] || list.find(u => u?.uid === uid || u?.authUid === uid) || null;
+        return users[uid] || list.find(u => u?.uid === uid || u?.authUid === uid || String(u?.discordId || "").trim() === uid.replace(/^discord_/i, "")) || null;
       }
       return null;
     }
@@ -526,7 +528,12 @@
     }
 
     function renderOverlay(rows) {
-      const players = rows.map(numberRow).filter(player => player.name && player.gameUsername).sort(compare);
+      // Only include currently online/active players for the current game
+      const players = rows
+        .map(numberRow)
+        .filter(player => (player.name || player.gameUsername) && player.active)
+        .sort(compare);
+
       const ownIndex = gameUsername
         ? players.findIndex(player => player.gameUsername.trim().toLocaleLowerCase() === gameUsername.trim().toLocaleLowerCase())
         : -1;
@@ -558,7 +565,7 @@
       previousEliminations = new Map(players.map(player => [player.gameUsername.trim().toLocaleLowerCase(), player.eliminations]));
       hasLeaderboardSnapshot = true;
 
-      if (!players.length) showError("No leaderboard players are available for the active game.");
+      if (!players.length) showError("No online leaderboard players are available for the active game.");
       else showOverlay();
     }
 
@@ -582,7 +589,6 @@
         gameUsername = "";
         hasLeaderboardSnapshot = false;
         previousEliminations.clear();
-        previousPlaces.clear();
         clearEliminationBubbles();
         if (!activeGame) {
           showError("No active game set.");
@@ -592,7 +598,6 @@
         if (!uid && !discordId) {
           attachLeaderboard(session.gameSheetId);
         } else {
-          // Resolve via Firebase users first (supports both Discord ID and Firebase UID)
           const fbUser = resolveUserFromFirebase(usersCache);
           if (fbUser) {
             gameUsername = getGameUsernameForUser(fbUser, activeGame);

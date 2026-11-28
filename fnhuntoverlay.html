@@ -11,11 +11,21 @@
     :root{color-scheme:dark;--paper:#f3f6fa;--muted:#c5b48a;--line:#ffffff2b;--accent:#f0c65b;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
     *{box-sizing:border-box}
     body{padding:12px;margin:0;color:var(--paper);font:14px var(--body);background:transparent}
-    .overlay{width:min(100%,820px);margin:0 auto;filter:drop-shadow(0 5px 14px #0008)}
-    .heading{padding:12px 16px;border:1px solid var(--accent);background:#1a140ceF;border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .overlay{width:min(100%,820px);margin:0 auto;filter:drop-shadow(0 5px 14px #0008);display:flex;flex-direction:column;gap:10px}
+    .heading{padding:12px 16px;border:1px solid var(--accent);background:#1a140ceF;border-radius:6px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:relative;overflow:hidden;transition:background-color .4s ease, border-color .4s ease}
+    .heading.flash-win{background:#114e32e8;border-color:#64e69b}
+    .heading.flash-loss{background:#5a1f22e8;border-color:#ff766e}
+    .header-content{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;transition:opacity .3s ease}
+    .header-content.fade-out{opacity:0}
+    .header-banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;font:900 34px/1 var(--display);letter-spacing:3px;text-transform:uppercase;pointer-events:none}
+    .header-banner span{display:inline-block;opacity:0;transform:translateY(16px);transition:transform .3s cubic-bezier(0.2,0.8,0.2,1),opacity .3s ease}
+    .header-banner span.show{opacity:1;transform:translateY(0)}
+    .header-banner span.hide{opacity:0;transform:translateY(-16px)}
+    .heading.flash-win .header-banner{color:#64e69b}
+    .heading.flash-loss .header-banner{color:#ff766e}
     .game-title{font:800 26px var(--display);color:#f4d57e;margin:0;text-transform:uppercase}
     .header-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-    .wl-box{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid #f0c65b55;border-radius:4px;background:#00000044;font:800 18px/1 var(--display);letter-spacing:.5px}
+    .wl-box{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid #f0c65b55;border-radius:4px;background:#00000044;font:800 20px/1 var(--display);letter-spacing:.5px;font-variant-numeric:tabular-nums}
     .wl-win{color:#6df29a}
     .wl-loss{color:#ff846b}
     .timer-block{text-align:right}
@@ -23,48 +33,71 @@
     .timer{font:800 22px/1 var(--display);color:#f3f6fa;font-variant-numeric:tabular-nums}
     .treasure-timer{color:#f4d57e}
 
-    .items-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;border-left:1px solid #ffffff20;border-right:1px solid #ffffff20;background:#1e180ee8}
+    .items-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;border:1px solid #ffffff20;border-radius:6px;background:#1e180ee8}
     .items-label{font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--accent);margin-right:4px}
     .treasure-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid #f0c65b55;border-radius:4px;background:#141009cc;font:800 16px/1 var(--display);color:#f4d57e}
     .treasure-chip img{width:24px;height:24px;object-fit:contain;display:block}
 
-    .standings{border:1px solid #ffffff20;border-top:1px solid #ffffff20;border-radius:0 0 6px 6px;overflow:hidden}
-    .entry{display:grid;grid-template-columns:46px 1fr 110px;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid #ffffff20;background:#17140fe8}
+    .standings{border:1px solid #ffffff20;border-radius:6px;overflow:hidden}
+    .entry{display:grid;grid-template-columns:46px 1fr 125px;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid #ffffff20;background:#17140fe8;position:relative}
     .entry:first-child{border-top:0}
     .player-cell{display:flex;align-items:center;gap:10px;min-width:0}
     .avatar{position:relative;width:34px;height:34px;flex:0 0 34px;border-radius:4px;border:1px solid #f0c65b66;background:#261f13;display:grid;place-items:center;overflow:hidden;font:800 15px var(--display);color:#f4d57e;text-transform:uppercase}
     .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
     .player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .you-tag{margin-left:8px;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+    .elims-col{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:20px;font-family:var(--display);font-weight:800;color:#f0c85c;font-variant-numeric:tabular-nums;position:relative}
+    .elim-popup{position:absolute;right:-46px;top:50%;transform:translateY(-50%);color:#64e69b;font:900 18px/1 var(--display);text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;animation:popup-side 1.2s cubic-bezier(0.2,0.8,0.2,1) forwards}
+    @keyframes popup-side{0%{opacity:0;transform:translate(-10px,-50%) scale(0.8)}25%{opacity:1;transform:translate(0,-50%) scale(1.15)}75%{opacity:1;transform:translate(0,-50%) scale(1)}100%{opacity:0;transform:translate(15px,-50%) scale(1)}}
+
+    .elimination-feed{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding-top:4px}
+    .elimination-bubble{display:flex;min-height:48px;max-width:min(100%,420px);align-items:center;gap:10px;padding:5px 7px 5px 6px;border:1px solid #f0c65b55;border-radius:4px;background:#17140fe8;box-shadow:0 4px 14px #0008;animation:bubble-in .24s cubic-bezier(.2,.75,.25,1) both}
+    .elimination-bubble img,.bubble-initial{width:36px;height:36px;flex:0 0 36px;border:1px solid #f0c65b44;border-radius:2px;object-fit:cover}
+    .bubble-initial{display:grid;place-items:center;background:#261f13;color:#f4d57e;font:800 16px var(--display)}
+    .bubble-name{min-width:0;overflow:hidden;font-size:12px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+    .bubble-count{display:grid;width:36px;height:36px;flex:0 0 36px;place-items:center;margin-left:4px;border:1px solid #f0c65b66;border-radius:50%;background:#261f13;color:#6df29a;font:800 16px/1 var(--display);font-variant-numeric:tabular-nums}
+    .elimination-feed[hidden]{display:none}
+    @keyframes bubble-in{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+    .counter-counter{display:inline-flex;align-items:center;gap:0;direction:ltr;line-height:1;vertical-align:middle}
+    .counter-digit{position:relative;display:inline-block;width:.55em;height:1em;overflow:hidden;font-variant-numeric:tabular-nums;vertical-align:top}
+    .counter-number{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;will-change:transform}
+    .counter-separator{display:inline-block;width:.22em;text-align:center;vertical-align:top;line-height:1}
+    .counter-digit[hidden],.counter-separator[hidden]{display:none}
+
     .status{padding:12px 16px;border:1px solid var(--accent);border-radius:6px;background:#1a140ceF;color:var(--muted)}
     [hidden]{display:none!important}
   </style>
 </head>
 <body>
   <main class="overlay" id="overlay-root">
-    <header class="heading">
-      <h1 class="game-title">Pirate Token Hunt</h1>
-      <div class="header-meta">
-        <div class="wl-box" id="hunt-wl">
-          <span class="wl-win" id="hunt-wins">0W</span>
-          <span style="color:var(--muted)">/</span>
-          <span class="wl-loss" id="hunt-losses">0L</span>
-        </div>
-        <div class="timer-block">
-          <span class="timer-label">Hunt Time</span>
-          <div class="timer" id="uptime-timer">--:--:--</div>
-        </div>
-        <div class="timer-block" id="treasure-hours-wrap" hidden>
-          <span class="timer-label">Treasure Hours</span>
-          <div class="timer treasure-timer" id="treasure-hours-timer">--:--:--</div>
+    <header class="heading" id="header-box">
+      <div class="header-content" id="header-content">
+        <h1 class="game-title">Pirate Token Hunt</h1>
+        <div class="header-meta">
+          <div class="wl-box" id="hunt-wl">
+            <span class="wl-win"><span id="hunt-wins">0</span>W</span>
+            <span style="color:var(--muted)">/</span>
+            <span class="wl-loss"><span id="hunt-losses">0</span>L</span>
+          </div>
+          <div class="timer-block">
+            <span class="timer-label">Hunt Time</span>
+            <div class="timer" id="uptime-timer">--:--:--</div>
+          </div>
+          <div class="timer-block" id="treasure-hours-wrap" hidden>
+            <span class="timer-label">Treasure Hours</span>
+            <div class="timer treasure-timer" id="treasure-hours-timer">--:--:--</div>
+          </div>
         </div>
       </div>
+      <div class="header-banner" id="header-banner"></div>
     </header>
     <div class="items-bar" id="items-bar" hidden>
       <span class="items-label">Hunt Items</span>
       <div id="items-list" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"></div>
     </div>
     <section class="standings" id="standings"></section>
+    <section class="elimination-feed" id="elimination-feed" aria-label="Recent eliminations" aria-live="polite" hidden></section>
   </main>
   <p class="status" id="status" hidden></p>
 
@@ -81,17 +114,27 @@
     const discordId = discordParam || (isDiscordSnowflake ? rawIdParam.replace(/^discord_/i, "") : "");
     const uid = discordId ? "" : rawIdParam;
 
+    const headerBox = document.querySelector("#header-box");
+    const headerContent = document.querySelector("#header-content");
+    const headerBanner = document.querySelector("#header-banner");
+    const feed = document.querySelector("#elimination-feed");
+
     let usersCache = {};
     let latestRows = [];
     let latestTreasures = [];
     let huntStartTimeStr = "";
     let treasureHoursEnabled = false;
     let treasureHoursEndStr = "";
+    let previousWins = null;
+    let previousLosses = null;
+    let previousEliminations = new Map();
+    const eliminationBubbles = new Map();
+    let hasLeaderboardSnapshot = false;
 
     const esc = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")
   .replace(/"/g, "&quot;")
-  .replace(/'/g, "&#39;") // or "&apos;"
+  .replace(/'/g, "&#39;")
   .replace(/</g, "&lt;")
   .replace(/>/g, "&gt;");
 
@@ -99,6 +142,192 @@
     function num(v) {
       const n = Number.parseInt(String(v ?? "").replace(/,/g, ""), 10);
       return Number.isFinite(n) ? n : 0;
+    }
+
+    function buildCounter(element, from, to) {
+      element.className = "counter-counter";
+      element.replaceChildren();
+      const maxValue = Math.max(Math.abs(from), Math.abs(to), 1);
+      const digitCount = Math.floor(Math.log10(maxValue)) + 1;
+      const places = Array.from({ length: digitCount }, (_, index) => 10 ** (digitCount - index - 1));
+      const formatted = maxValue.toLocaleString("en-US");
+      let digitIndex = 0;
+      for (const character of formatted) {
+        if (character === ",") {
+          const separator = document.createElement("span");
+          separator.className = "counter-separator";
+          separator.dataset.threshold = String(places[digitIndex] * 10);
+          separator.textContent = ",";
+          element.append(separator);
+          continue;
+        }
+        const place = places[digitIndex++];
+        const digit = document.createElement("span");
+        digit.className = "counter-digit";
+        digit.dataset.place = String(place);
+        for (let value = 0; value < 10; value++) {
+          const numberElement = document.createElement("span");
+          numberElement.className = "counter-number";
+          numberElement.textContent = String(value);
+          digit.append(numberElement);
+        }
+        element.append(digit);
+      }
+      setCounterValue(element, from);
+    }
+
+    function setCounterValue(element, value) {
+      for (const digit of element.querySelectorAll(".counter-digit")) {
+        const place = Number(digit.dataset.place);
+        digit.hidden = value < place && place > 1;
+        const placeValue = Math.floor(value / place) % 10;
+        digit.querySelectorAll(".counter-number").forEach((numberElement, index) => {
+          let offset = (10 + index - placeValue) % 10;
+          if (offset > 5) offset -= 10;
+          numberElement.style.transform = `translateY(${offset * 100}%)`;
+        });
+      }
+      for (const separator of element.querySelectorAll(".counter-separator")) {
+        separator.hidden = value < Number(separator.dataset.threshold);
+      }
+    }
+
+    function animateCounter(element, from, to) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setCounterValue(element, to);
+        return;
+      }
+      const digits = Array.from(element.querySelectorAll(".counter-digit")).map(digit => {
+        const place = Number(digit.dataset.place);
+        return {
+          digit,
+          place,
+          fromVal: Math.floor(from / place),
+          toVal: Math.floor(to / place),
+          numberElements: Array.from(digit.querySelectorAll(".counter-number"))
+        };
+      });
+      const separators = Array.from(element.querySelectorAll(".counter-separator")).map(separator => ({
+        separator,
+        threshold: Number(separator.dataset.threshold)
+      }));
+      const started = performance.now();
+      const duration = 1100;
+
+      function tick(now) {
+        const progress = Math.min(1, (now - started) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const currentTotal = from + (to - from) * eased;
+        for (const { digit, place, fromVal, toVal, numberElements } of digits) {
+          digit.hidden = currentTotal < place && place > 1;
+          const currentVal = fromVal + (toVal - fromVal) * eased;
+          const placeValue = currentVal % 10;
+          numberElements.forEach((numberElement, index) => {
+            let offset = (10 + index - placeValue) % 10;
+            if (offset > 5) offset -= 10;
+            numberElement.style.transform = `translateY(${offset * 100}%)`;
+          });
+        }
+        for (const { separator, threshold } of separators) separator.hidden = currentTotal < threshold;
+        if (progress < 1) requestAnimationFrame(tick);
+        else setCounterValue(element, to);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function updateCounter(element, value, previous) {
+      buildCounter(element, previous ?? 0, value);
+      animateCounter(element, previous ?? 0, value);
+    }
+
+    function updateRecord(element, value, previous, kind) {
+      if (previous !== null && value !== previous) {
+        const isWin = kind === "win";
+        const bannerText = isWin ? "VICTORY" : "DEFEAT";
+        const flashClass = isWin ? "flash-win" : "flash-loss";
+        headerContent.classList.add("fade-out");
+        window.setTimeout(() => {
+          headerBox.classList.add(flashClass);
+          headerBanner.replaceChildren(...bannerText.split("").map(char => {
+            const span = document.createElement("span");
+            span.textContent = char === " " ? "\u00a0" : char;
+            return span;
+          }));
+          const spans = headerBanner.querySelectorAll("span");
+          spans.forEach((span, index) => window.setTimeout(() => span.classList.add("show"), index * 50));
+          window.setTimeout(() => {
+            spans.forEach((span, index) => {
+              window.setTimeout(() => {
+                span.classList.remove("show");
+                span.classList.add("hide");
+              }, index * 40);
+            });
+            window.setTimeout(() => {
+              headerBox.classList.remove(flashClass);
+              headerBanner.replaceChildren();
+              headerContent.classList.remove("fade-out");
+              window.setTimeout(() => updateCounter(element, value, previous), 300);
+            }, spans.length * 40 + 300);
+          }, 1800);
+        }, 300);
+      } else {
+        updateCounter(element, value, previous ?? 0);
+      }
+    }
+
+    function showEliminationBubble(playerName, avatarUrl, delta) {
+      const key = String(playerName || "").trim().toLocaleLowerCase();
+      if (!key) return;
+      let bubble = eliminationBubbles.get(key);
+      if (!bubble) {
+        const element = document.createElement("div");
+        element.className = "elimination-bubble";
+        element.setAttribute("role", "status");
+
+        const initial = document.createElement("span");
+        initial.className = "bubble-initial";
+        initial.textContent = playerName.slice(0, 1) || "?";
+        element.append(initial);
+
+        if (avatarUrl) {
+          const image = document.createElement("img");
+          image.src = avatarUrl;
+          image.alt = "";
+          image.addEventListener("load", () => initial.remove(), { once: true });
+          image.addEventListener("error", () => image.remove());
+          element.append(image);
+        }
+
+        const name = document.createElement("span");
+        name.className = "bubble-name";
+        name.textContent = playerName;
+
+        const count = document.createElement("span");
+        count.className = "bubble-count";
+        element.append(name, count);
+
+        bubble = { element, count, total: 0, timer: 0 };
+        eliminationBubbles.set(key, bubble);
+        feed.append(element);
+        feed.hidden = false;
+      }
+
+      bubble.total += delta;
+      bubble.count.textContent = `+${bubble.total}`;
+
+      window.clearTimeout(bubble.timer);
+      bubble.timer = window.setTimeout(() => {
+        if (eliminationBubbles.get(key) !== bubble) return;
+        bubble.element.animate([
+          { opacity: 1, transform: "translateY(0)" },
+          { opacity: 0, transform: "translateY(5px)" }
+        ], { duration: 180, easing: "ease-in" }).onfinish = () => {
+          if (eliminationBubbles.get(key) !== bubble) return;
+          bubble.element.remove();
+          eliminationBubbles.delete(key);
+          feed.hidden = eliminationBubbles.size === 0;
+        };
+      }, 5000);
     }
 
     function resolveUserFromFirebase() {
@@ -220,7 +449,6 @@
       root.hidden = false;
       statusEl.hidden = true;
 
-      // Hide all inactive players (r[5] must be truthy)
       const activeSorted = [...latestRows]
         .filter(r => Array.isArray(r) && (r[2] || r[3]) && Boolean(r[5]))
         .sort((a, b) => (num(a[6]) || 999) - (num(b[6]) || 999) || num(b[1]) - num(a[1]));
@@ -232,12 +460,34 @@
       const visible = activeSorted.slice(0, 4);
       if (ownIdx > 3) visible[3] = activeSorted[ownIdx];
 
+      const visibleKeys = new Set(visible.map(r => String(r[3] || r[2] || "").trim().toLowerCase()));
+      const deltas = new Map();
+
+      if (hasLeaderboardSnapshot) {
+        for (const r of activeSorted) {
+          const key = String(r[3] || r[2] || "").trim().toLowerCase();
+          const curElims = num(r[1]);
+          const prevElims = previousEliminations.get(key) ?? curElims;
+          const diff = curElims - prevElims;
+          if (diff > 0) {
+            deltas.set(key, diff);
+            if (!visibleKeys.has(key)) {
+              showEliminationBubble(String(r[2] || r[3] || "Player"), findProfileImageForRow(r), diff);
+            }
+          }
+        }
+      }
+
       const standings = document.querySelector("#standings");
       standings.replaceChildren(...visible.map((r, idx) => {
+        const key = String(r[3] || r[2] || "").trim().toLowerCase();
         const isYou = ownFortniteUser && String(r[3] || "").trim().toLowerCase() === ownFortniteUser;
         const displayName = String(r[2] || r[3] || "Player");
         const avatarUrl = findProfileImageForRow(r);
         const initial = esc(displayName.slice(0, 1));
+        const curElims = num(r[1]);
+        const prevElims = previousEliminations.get(key) ?? curElims;
+        const deltaVal = deltas.get(key) || 0;
 
         const div = document.createElement("article");
         div.className = "entry";
@@ -247,8 +497,22 @@
             <div class="avatar"><span>${initial}</span></div>
             <strong class="player-name">${esc(displayName)}</strong>${isYou ? '<span class="you-tag">You</span>' : ""}
           </div>
-          <span style="text-align:right;font-size:20px;font-family:var(--display);font-weight:800;color:#f0c85c">${num(r[1]).toLocaleString()} elims</span>
+          <div class="elims-col">
+            <span class="elims-counter"></span>
+            <span style="font-size:15px">elims</span>
+          </div>
         `;
+
+        const counterEl = div.querySelector(".elims-counter");
+        buildCounter(counterEl, prevElims, curElims);
+        animateCounter(counterEl, prevElims, curElims);
+
+        if (deltaVal > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const popup = document.createElement("span");
+          popup.className = "elim-popup";
+          popup.textContent = `+${deltaVal}`;
+          div.querySelector(".elims-col").append(popup);
+        }
 
         if (avatarUrl) {
           const img = document.createElement("img");
@@ -260,6 +524,9 @@
         }
         return div;
       }));
+
+      previousEliminations = new Map(activeSorted.map(r => [String(r[3] || r[2] || "").trim().toLowerCase(), num(r[1])]));
+      hasLeaderboardSnapshot = true;
     }
 
     onValue(ref(db, "users"), (snap) => {
@@ -272,8 +539,12 @@
       huntStartTimeStr = String(fn.startTime || "").trim();
       treasureHoursEnabled = Boolean(fn.treasureHoursEnabled);
       treasureHoursEndStr = String(fn.treasureHoursEndTime || "").trim();
-      document.querySelector("#hunt-wins").textContent = `${num(fn.wins).toLocaleString()}W`;
-      document.querySelector("#hunt-losses").textContent = `${num(fn.losses).toLocaleString()}L`;
+      const wVal = num(fn.wins);
+      const lVal = num(fn.losses);
+      updateRecord(document.querySelector("#hunt-wins"), wVal, previousWins, "win");
+      updateRecord(document.querySelector("#hunt-losses"), lVal, previousLosses, "loss");
+      previousWins = wVal;
+      previousLosses = lVal;
       if (!huntStartTimeStr) {
         document.querySelector("#uptime-timer").textContent = "--:--:--";
       }

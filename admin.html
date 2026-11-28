@@ -19,11 +19,10 @@
     .brand{display:flex;align-items:center;gap:12px;font:800 22px var(--display);letter-spacing:1px;text-transform:uppercase}
     .brand img{width:34px;height:34px}
     .nav-links{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative}
-    .desktop-nav-links{display:flex;align-items:center;gap:8px}
-    .mobile-nav-wrap{display:none;position:relative}
-    .mobile-nav-menu{position:absolute;z-index:30;top:calc(100% + 6px);right:0;min-width:170px;padding:6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);box-shadow:0 14px 32px #0009;display:grid;gap:4px}
-    .mobile-nav-menu a{display:flex;align-items:center;padding:8px 12px;border-radius:3px;color:var(--paper);text-decoration:none;font-size:12px;font-weight:700}
-    .mobile-nav-menu a:hover{background:var(--soft);color:var(--lime)}
+    .desktop-nav-links{display:flex;align-items:center;gap:10px}
+    .mobile-nav-dropdown{display:none;position:relative}
+    .mobile-nav-menu{position:absolute;z-index:25;top:calc(100% + 6px);left:0;min-width:165px;padding:6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);box-shadow:0 12px 28px #0009;display:grid;gap:4px}
+    .mobile-nav-menu a{justify-content:flex-start}
     .account-trigger{display:flex;align-items:center;gap:10px;padding:5px 8px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--paper);cursor:pointer;font-size:13px;font-weight:600}
     .account-trigger:hover,.account-trigger[aria-expanded="true"]{border-color:var(--line);background:var(--panel)}
     .account-trigger img,.profile-menu-identity img{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;object-fit:cover}
@@ -41,7 +40,6 @@
     .btn.primary{background:var(--lime);border-color:var(--lime);color:var(--ink)}
     .btn.danger{border-color:#ff795b80;background:#ff795b20;color:#ff9c87}
     .btn:disabled{opacity:.5;cursor:not-allowed}
-    .oauth-icon{width:16px;height:16px;flex:0 0 16px;display:block}
     .gate{margin:40px auto;max-width:480px;padding:26px;border:1px solid var(--line);background:var(--panel);border-radius:4px}
     .gate h1{margin:0 0 8px;font:900 36px/1 var(--display);text-transform:uppercase}
     .gate p{color:var(--muted);line-height:1.5;margin:0 0 18px}
@@ -67,10 +65,9 @@
     .avatar-preview{width:30px;height:30px;border-radius:3px;object-fit:cover;border:1px solid var(--line);background:var(--panel);vertical-align:middle}
     .toast{position:fixed;right:20px;bottom:20px;z-index:2147483647;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--lime);background:var(--panel);box-shadow:0 12px 32px #000a;font-size:13px;font-weight:600}
     [hidden]{display:none!important}
-    @media (max-width: 720px) {
+    @media (max-width: 680px) {
       .desktop-nav-links{display:none}
-      .mobile-nav-wrap{display:inline-block}
-      .brand{font-size:18px;gap:8px}
+      .mobile-nav-dropdown{display:inline-flex}
       .account-trigger span{display:none}
     }
   </style>
@@ -84,11 +81,11 @@
           <a class="btn" href="index.html">Leaderboard</a>
           <a class="btn" href="fortnitehunt.html">Pirate Hunt</a>
         </div>
-        <div class="mobile-nav-wrap">
+        <div class="mobile-nav-dropdown">
           <button class="btn" id="mobile-nav-btn" type="button" aria-haspopup="true" aria-expanded="false">Pages ▾</button>
           <div class="mobile-nav-menu" id="mobile-nav-menu" role="menu" hidden>
-            <a href="index.html" role="menuitem">Leaderboard</a>
-            <a href="fortnitehunt.html" role="menuitem">Pirate Hunt</a>
+            <a class="btn" href="index.html" role="menuitem">Leaderboard</a>
+            <a class="btn" href="fortnitehunt.html" role="menuitem">Pirate Hunt</a>
           </div>
         </div>
         <button class="account-trigger" id="account-trigger" type="button" aria-haspopup="true" aria-expanded="false">
@@ -110,8 +107,8 @@
       <h1 id="gate-title">Admin Sign In</h1>
       <p id="gate-desc">Sign in with an approved admin Google or Discord account to manage leaderboards, session stats, and user permissions directly in Firebase.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn primary" id="signin-btn" type="button"><img class="oauth-icon" src="google.svg" alt=""><span>Continue with Google</span></button>
-        <button class="btn primary" id="discord-signin-btn" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><img class="oauth-icon" src="discord.svg" alt=""><span>Continue with Discord</span></button>
+        <button class="btn primary" id="signin-btn" type="button"><img src="google.svg" alt="" width="18" height="18"><span>Continue with Google</span></button>
+        <button class="btn primary" id="discord-signin-btn" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><img src="discord.svg" alt="" width="18" height="18"><span>Continue with Discord</span></button>
       </div>
       <div id="gate-actions" style="margin-top:12px" hidden>
         <code id="gate-uid" style="display:block;margin-bottom:10px;padding:8px;background:var(--ink);border:1px solid var(--line);font-size:11px"></code>
@@ -161,6 +158,7 @@
           </div>
         </div>
 
+        <!-- SEPARATE FORTNITE TREASURE SHEET BELOW MAIN SHEET -->
         <div class="card" id="fortnite-treasure-card" hidden>
           <div class="card-header">
             <h2 style="color:#f3c75e">Pirate Hunt Treasure Sheet</h2>
@@ -263,27 +261,17 @@
       getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, normalizeRowsFromBoard
     } from "./firebase-bridge.js";
 
-    const DEFAULT_GAME_COLUMNS = [
-      "Marvel Rivals", "Overwatch", "VALORANT", "Counter-Strike 2",
-      "Fortnite", "Apex Legends", "Deadlock", "Rocket League", "Rainbow Six Siege"
-    ];
-
-    const DEFAULT_BOARD_IDS = {
-      "rocket league": "10798",
-      "rainbow six siege": "10826"
-    };
-
     let boardsCache = {};
     let sessionCache = {};
     let usersCache = {};
     let selectedBoardId = "";
 
     const esc = (v) => String(v ?? "")
-      .replace(/&/g, "&")
-      .replace(/"/g, """)
-      .replace(/'/g, "'")
-      .replace(/</g, "<")
-      .replace(/>/g, ">");
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
 
     const toastEl = document.querySelector("#toast");
     function showToast(msg) {
@@ -295,13 +283,14 @@
 
     const mobileNavBtn = document.querySelector("#mobile-nav-btn");
     const mobileNavMenu = document.querySelector("#mobile-nav-menu");
-    mobileNavBtn?.addEventListener("click", () => {
+    mobileNavBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
       const next = !mobileNavMenu.hidden;
       mobileNavMenu.hidden = next;
       mobileNavBtn.setAttribute("aria-expanded", String(!next));
     });
-    document.addEventListener("click", (e) => {
-      if (mobileNavMenu && !mobileNavMenu.hidden && !e.target.closest(".mobile-nav-wrap")) {
+    document.addEventListener("click", () => {
+      if (mobileNavMenu && !mobileNavMenu.hidden) {
         mobileNavMenu.hidden = true;
         mobileNavBtn?.setAttribute("aria-expanded", "false");
       }
@@ -357,7 +346,7 @@
           await evaluateAdminSession(auth.currentUser);
           return true;
         }
-      } catch (_) {}
+      } catch (e) {}
       return false;
     }
 
@@ -497,14 +486,12 @@
         tbody.replaceChildren();
         return;
       }
-      const bLower = String(board.name || "").trim().toLowerCase();
-      const isFortnite = bLower === "fortnite";
-      const isCS2 = bLower === "counter-strike 2";
-      const isRL = bLower === "rocket league";
+      const isFortnite = String(board.name || "").trim().toLowerCase() === "fortnite";
+      const isCS2 = String(board.name || "").trim().toLowerCase() === "counter-strike 2";
       const characterHeading = document.querySelector("#character-column-heading");
       if (characterHeading) {
         characterHeading.hidden = isFortnite;
-        characterHeading.textContent = isCS2 ? "MVPs" : (isRL ? "Score" : "Character");
+        characterHeading.textContent = isCS2 ? "MVPs" : "Character";
       }
 
       const rows = normalizeRowsFromBoard(board);
@@ -657,11 +644,10 @@
     document.querySelector("#new-game-btn").addEventListener("click", async () => {
       const name = prompt("Enter new game tab name:");
       if (!name || !name.trim()) return;
-      const cleanName = name.trim();
-      const newId = DEFAULT_BOARD_IDS[cleanName.toLowerCase()] || String(Date.now());
-      await set(ref(db, `leaderboards/${newId}`), { id: newId, name: cleanName, rows: [], players: {} });
+      const newId = String(Date.now());
+      await set(ref(db, `leaderboards/${newId}`), { id: newId, name: name.trim(), rows: [], players: {} });
       selectedBoardId = newId;
-      showToast(`Created game tab "${cleanName}".`);
+      showToast(`Created game tab "${name.trim()}".`);
     });
 
     document.querySelector("#delete-game-btn").addEventListener("click", async () => {
@@ -763,17 +749,6 @@
       showToast("Pirate Hunt stats and treasure quantities reset to 0!");
     });
 
-    function getManagedGameColumns() {
-      const existing = Object.values(boardsCache).map(b => String(b?.name || "").trim()).filter(Boolean);
-      const merged = [...existing];
-      for (const g of DEFAULT_GAME_COLUMNS) {
-        if (!merged.some(item => item.toLowerCase() === g.toLowerCase())) {
-          merged.push(g);
-        }
-      }
-      return merged;
-    }
-
     function detectMissingUsersFromBoards() {
       const missingMap = new Map();
 
@@ -812,7 +787,7 @@
     }
 
     function renderUsersTable() {
-      const games = getManagedGameColumns();
+      const games = Object.values(boardsCache).map(b => b.name).filter(Boolean);
       const thead = document.querySelector("#users-thead");
       const tbody = document.querySelector("#users-tbody");
 
@@ -878,14 +853,14 @@
         showToast("All leaderboard players are already in the Users sheet!");
         return;
       }
-      const games = getManagedGameColumns();
+      const games = Object.values(boardsCache).map(b => b.name).filter(Boolean);
       const tbody = document.querySelector("#users-tbody");
       missing.forEach(m => tbody.append(createUserTr(m, games)));
       showToast(`Added ${missing.length} player(s) to the table. Add their UID or Discord ID and click Save.`);
     });
 
     document.querySelector("#add-user-btn").addEventListener("click", () => {
-      const games = getManagedGameColumns();
+      const games = Object.values(boardsCache).map(b => b.name).filter(Boolean);
       document.querySelector("#users-tbody").append(createUserTr({ uid: "", label: "", challengePoints: 0, isAdmin: false, gameAccounts: {} }, games));
     });
 
@@ -893,63 +868,67 @@
       const userList = Object.values(nextUsers);
       const boardUpdates = {};
 
-      // Ensure any game with a configured username has a leaderboard entry
-      for (const u of userList) {
-        for (const [gTitle, rawGameUser] of Object.entries(u.gameAccounts || {})) {
-          const cleanGameUser = String(rawGameUser || "").trim();
-          const cleanGameTitle = String(gTitle || "").trim();
-          if (!cleanGameUser || !cleanGameTitle) continue;
-          const existingEntry = Object.entries(boardsCache).find(
-            ([, b]) => String(b?.name || "").trim().toLowerCase() === cleanGameTitle.toLowerCase()
-          );
-          if (!existingEntry) {
-            const newId = DEFAULT_BOARD_IDS[cleanGameTitle.toLowerCase()] || String(Date.now() + Math.floor(Math.random() * 1000));
-            const newBoard = { id: newId, name: cleanGameTitle, rows: [], players: {} };
-            boardsCache[newId] = newBoard;
-            boardUpdates[`leaderboards/${newId}`] = newBoard;
-          }
-        }
-      }
-
       for (const [boardId, board] of Object.entries(boardsCache)) {
         if (!board) continue;
         const gameName = String(board.name || "").trim();
-        const gameNameLower = gameName.toLowerCase();
-        const rows = normalizeRowsFromBoard(board).map(r => [...r]);
+        const gameLower = gameName.toLowerCase();
+        const rows = [...normalizeRowsFromBoard(board).map(r => [...r])];
         let boardChanged = false;
+        const matchedUserKeys = new Set();
 
-        // Update existing rows and add missing rows for users with a username for this game
-        for (const u of userList) {
-          const accEntry = Object.entries(u.gameAccounts || {}).find(
-            ([g]) => g.trim().toLowerCase() === gameNameLower
-          );
-          const gameUser = accEntry ? String(accEntry[1] || "").trim() : "";
-          if (!gameUser) continue;
+        const updatedRows = rows.map(r => {
+          const row = [...r];
+          const rowGameUser = String(row[3] || "").trim().toLowerCase();
+          const rowLbName = String(row[2] || "").trim().toLowerCase();
 
-          const img = u.profileImageUrl || u.profileImage || "";
-          const lbName = u.leaderboardName || gameUser;
-          const existingRowIdx = rows.findIndex(r =>
-            String(r[3] || "").trim().toLowerCase() === gameUser.toLowerCase() ||
-            (lbName && String(r[2] || "").trim().toLowerCase() === lbName.toLowerCase())
-          );
+          const matchedUser = userList.find(u => {
+            const accUser = Object.entries(u.gameAccounts || {}).find(
+              ([g]) => g.trim().toLowerCase() === gameLower
+            )?.[1];
+            if (accUser && rowGameUser && String(accUser).trim().toLowerCase() === rowGameUser) return true;
+            if (rowLbName && String(u.leaderboardName || "").trim().toLowerCase() === rowLbName) return true;
+            return false;
+          });
 
-          if (existingRowIdx >= 0) {
-            const row = rows[existingRowIdx];
-            if ((img && row[0] !== img) || (lbName && row[2] !== lbName) || row[3] !== gameUser) {
-              row[0] = img || row[0] || "";
-              row[2] = lbName || row[2] || gameUser;
-              row[3] = gameUser;
+          if (matchedUser) {
+            matchedUserKeys.add(matchedUser.recordKey);
+            const newImg = matchedUser.profileImageUrl || matchedUser.profileImage || "";
+            const newName = matchedUser.leaderboardName || row[2];
+            const accEntry = Object.entries(matchedUser.gameAccounts || {}).find(
+              ([g]) => g.trim().toLowerCase() === gameLower
+            );
+            const newGameUser = accEntry ? String(accEntry[1] || "").trim() : row[3];
+
+            if (row[0] !== newImg || row[2] !== newName || (newGameUser && row[3] !== newGameUser)) {
+              row[0] = newImg;
+              row[2] = newName;
+              if (newGameUser) row[3] = newGameUser;
               boardChanged = true;
             }
-          } else {
-            rows.push([img, 0, lbName, gameUser, "", false, rows.length + 1]);
-            boardChanged = true;
           }
+          return row;
+        });
+
+        // Add new rows for users who have a game account for this board but aren't listed yet
+        let nextPlacement = updatedRows.length + 1;
+        for (const u of userList) {
+          if (matchedUserKeys.has(u.recordKey)) continue;
+          const accEntry = Object.entries(u.gameAccounts || {}).find(
+            ([g, val]) => g.trim().toLowerCase() === gameLower && String(val || "").trim() !== ""
+          );
+          if (!accEntry) continue;
+
+          const gameUsername = String(accEntry[1]).trim();
+          const lbName = String(u.leaderboardName || gameUsername).trim();
+          const imgUrl = String(u.profileImageUrl || u.profileImage || "").trim();
+
+          updatedRows.push([imgUrl, 0, lbName, gameUsername, "", false, nextPlacement++]);
+          boardChanged = true;
         }
 
         if (boardChanged) {
           const updatedPlayers = {};
-          rows.forEach((r, idx) => {
+          updatedRows.forEach((r, idx) => {
             const safeKey = (String(r[3] || `player_${idx}`)).replace(/[.#$\[\]\/]/g, "_");
             updatedPlayers[safeKey] = {
               image: r[0] || "",
@@ -961,7 +940,7 @@
               placement: Number(r[6]) || (idx + 1)
             };
           });
-          boardUpdates[`leaderboards/${boardId}/rows`] = rows;
+          boardUpdates[`leaderboards/${boardId}/rows`] = updatedRows;
           boardUpdates[`leaderboards/${boardId}/players`] = updatedPlayers;
         }
       }

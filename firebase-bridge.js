@@ -61,15 +61,21 @@ export function isValidCharacterName(value) {
 }
 
 export function calculateChallengePoints({
-  eliminations, timeLimitMinutes, noTimeLimit, requireMatchEnd, maxDeaths,
-  characterRequirement, assistsRequired, savesRequired, shotsOnGoalRequired,
-  weaponType, headshotRequired, maxRounds
+  eliminations,
+  timeLimitMinutes,
+  noTimeLimit,
+  requireMatchEnd,
+  maxDeaths,
+  characterRequirement,
+  assists = 0,
+  saves = 0,
+  shots = 0,
+  weaponType = "",
+  headshot = false,
+  maxRounds = null
 }) {
   const elims = Math.max(1, Math.floor(Number(eliminations) || 1));
   const mins = Math.max(1, Math.floor(Number(timeLimitMinutes) || 30));
-  const assists = Math.max(0, Math.floor(Number(assistsRequired) || 0));
-  const saves = Math.max(0, Math.floor(Number(savesRequired) || 0));
-  const shots = Math.max(0, Math.floor(Number(shotsOnGoalRequired) || 0));
 
   let base = 0;
   if (requireMatchEnd) {
@@ -79,8 +85,6 @@ export function calculateChallengePoints({
   } else {
     base = Math.ceil((elims * 60) / mins);
   }
-
-  base += assists * 2 + saves * 3 + shots * 1;
 
   let bonusMultiplier = 1.0;
 
@@ -101,19 +105,25 @@ export function calculateChallengePoints({
     bonusMultiplier += 0.25;
   }
 
-  if (Boolean(headshotRequired)) {
+  if (Boolean(headshot)) {
     bonusMultiplier += 0.50;
   }
 
+  const numAssists = Math.max(0, Math.floor(Number(assists) || 0));
+  const numSaves = Math.max(0, Math.floor(Number(saves) || 0));
+  const numShots = Math.max(0, Math.floor(Number(shots) || 0));
+  const extraObjectivePoints = (numAssists * 3) + (numSaves * 4) + Math.ceil(numShots * 0.5);
+
+  let total = Math.max(1, Math.round(base * bonusMultiplier) + extraObjectivePoints);
+
   if (maxRounds !== null && maxRounds !== undefined && maxRounds !== "" && Number.isFinite(Number(maxRounds)) && Number(maxRounds) > 0) {
-    const r = Math.max(1, Math.floor(Number(maxRounds)));
-    bonusMultiplier += r <= 3 ? 0.45 : (r <= 6 ? 0.30 : 0.15);
+    const rounds = Math.max(1, Math.floor(Number(maxRounds)));
+    const roundBonus = rounds <= 3 ? 1.4 : rounds <= 5 ? 1.25 : 1.1;
+    total = Math.round(total * roundBonus);
   }
 
-  let total = Math.max(1, Math.round(base * bonusMultiplier));
-
   if (requireMatchEnd) {
-    const fifteenMinEquivalent = Math.round(Math.ceil((elims * 60) / 15) * bonusMultiplier);
+    const fifteenMinEquivalent = Math.round(Math.ceil((elims * 60) / 15) * bonusMultiplier) + extraObjectivePoints;
     if (total >= fifteenMinEquivalent) {
       total = Math.max(1, fifteenMinEquivalent - 1);
     }
@@ -390,12 +400,14 @@ export async function evaluateActiveChallenges() {
     }
 
     const goalElims = Math.max(1, Number(challenge.eliminations) || 1);
-    const reqAssists = challenge.assistsRequired !== undefined && challenge.assistsRequired !== null && challenge.assistsRequired !== "" ? Math.max(0, Number(challenge.assistsRequired) || 0) : 0;
-    const reqSaves = challenge.savesRequired !== undefined && challenge.savesRequired !== null && challenge.savesRequired !== "" ? Math.max(0, Number(challenge.savesRequired) || 0) : 0;
-    const reqShots = challenge.shotsOnGoalRequired !== undefined && challenge.shotsOnGoalRequired !== null && challenge.shotsOnGoalRequired !== "" ? Math.max(0, Number(challenge.shotsOnGoalRequired) || 0) : 0;
-    const maxRounds = challenge.maxRounds !== undefined && challenge.maxRounds !== null && challenge.maxRounds !== "" ? Math.max(1, Number(challenge.maxRounds) || 1) : null;
-    const reqWeapon = String(challenge.weaponType || "").trim().toLowerCase();
-    const reqHeadshot = Boolean(challenge.headshotRequired);
+    const reqAssists = Math.max(0, Number(challenge.assists) || 0);
+    const reqSaves = Math.max(0, Number(challenge.saves) || 0);
+    const reqShots = Math.max(0, Number(challenge.shots) || 0);
+    const reqWeaponType = String(challenge.weaponType || "").trim().toLowerCase();
+    const reqHeadshot = Boolean(challenge.headshot);
+    const maxRounds = challenge.maxRounds !== null && challenge.maxRounds !== undefined && challenge.maxRounds !== ""
+      ? Math.max(1, Number(challenge.maxRounds))
+      : null;
 
     const maxDeaths = challenge.maxDeaths !== null && challenge.maxDeaths !== undefined && challenge.maxDeaths !== ""
       ? Number(challenge.maxDeaths)
@@ -412,35 +424,50 @@ export async function evaluateActiveChallenges() {
       );
       if (!userRec) continue;
 
-      const currentTotalElims = computeOverallEliminationsFromBoards(userRec.gameAccounts, boards);
-      const startElims = Number(pData.startingEliminations ?? currentTotalElims);
-      const boardProgress = Math.max(0, currentTotalElims - startElims);
-      const hasParamFilter = Boolean(reqWeapon || reqHeadshot);
-      const progress = hasParamFilter
-        ? Math.max(0, Number(pData.progress || 0))
-        : Math.max(boardProgress, Number(pData.progress || 0));
-
       const telem = getTelemetryForUser(userRec, telemetryByGame, boards);
       const acceptedAt = Number(pData.acceptedAt || challenge.startedAt || challenge.createdAt || 0);
       const telemIsFresh = telem && Number(telem.updatedAt || 0) >= acceptedAt - 2000;
 
+      // For Siege weapon_type / headshot challenges, qualifying eliminations are counted only when parameters match;
+      // non-matching eliminations do NOT fail the challenge—we wait until a qualifying elimination is earned.
+      let progress = 0;
+      if (reqWeaponType || reqHeadshot) {
+        const qualifyingElims = Number(telemIsFresh ? (telem.qualifyingElims ?? pData.qualifyingElims ?? 0) : (pData.qualifyingElims ?? 0)) || 0;
+        const startQual = Number(pData.startingQualifyingElims ?? qualifyingElims);
+        progress = Math.max(0, qualifyingElims - startQual);
+      } else {
+        const currentTotalElims = computeOverallEliminationsFromBoards(userRec.gameAccounts, boards);
+        const startElims = Number(pData.startingEliminations ?? currentTotalElims);
+        progress = Math.max(0, currentTotalElims - startElims);
+      }
+
+      const currentAssists = telemIsFresh ? (Number(telem.assists) || 0) : (Number(pData.assists) || 0);
+      const startAssists = Number(pData.startingAssists ?? currentAssists);
+      const assistsProgress = Math.max(0, currentAssists - startAssists);
+
+      const currentSaves = telemIsFresh ? (Number(telem.saves) || 0) : (Number(pData.saves) || 0);
+      const startSaves = Number(pData.startingSaves ?? currentSaves);
+      const savesProgress = Math.max(0, currentSaves - startSaves);
+
+      const currentShots = telemIsFresh ? (Number(telem.shots) || 0) : (Number(pData.shots) || 0);
+      const startShots = Number(pData.startingShots ?? currentShots);
+      const shotsProgress = Math.max(0, currentShots - startShots);
+
+      const currentRound = telemIsFresh ? (Number(telem.round) || 1) : (Number(pData.currentRound) || 1);
+      const startRound = Number(pData.startingRound ?? currentRound);
+      const roundsElapsed = Math.max(1, currentRound - startRound + 1);
+
       const currentDeaths = telemIsFresh ? (Number(telem.deaths) || 0) : (Number(pData.deaths) || 0);
       const startDeaths = Number(pData.startingDeaths ?? (telemIsFresh ? currentDeaths : 0));
       const deathsSinceStart = Math.max(0, currentDeaths - startDeaths);
-
-      const assistsCount = Number(pData.assists || 0);
-      const savesCount = Number(pData.saves || 0);
-      const shotsCount = Number(pData.shotsOnGoal || 0);
-      const roundCount = Number(pData.currentRound || (telemIsFresh ? telem.round : 0) || 0);
 
       if (pData.startingDeaths === undefined && telemIsFresh) {
         updates[`participants/${pKey}/startingDeaths`] = startDeaths;
         changed = true;
       }
 
-      if (progress !== Number(pData.progress || 0) || currentTotalElims !== Number(pData.lastTotal || 0)) {
+      if (progress !== Number(pData.progress || 0)) {
         updates[`participants/${pKey}/progress`] = progress;
-        updates[`participants/${pKey}/lastTotal`] = currentTotalElims;
         updates[`participants/${pKey}/updatedAt`] = now;
         changed = true;
       }
@@ -451,7 +478,6 @@ export async function evaluateActiveChallenges() {
         changed = true;
       }
 
-      const allGoalsMet = progress >= goalElims && assistsCount >= reqAssists && savesCount >= reqSaves && shotsCount >= reqShots;
       let failedReason = null;
 
       if (reqChar && telemIsFresh && isValidCharacterName(telem.character)) {
@@ -465,24 +491,31 @@ export async function evaluateActiveChallenges() {
         failedReason = `Exceeded max deaths (${deathsSinceStart}/${maxDeaths})`;
       }
 
-      if (!failedReason && maxRounds !== null && roundCount > maxRounds && !allGoalsMet) {
-        failedReason = `Exceeded round limit (${roundCount}/${maxRounds} rounds)`;
+      if (!failedReason && maxRounds !== null && roundsElapsed > maxRounds && progress < goalElims) {
+        failedReason = `Exceeded round limit (${roundsElapsed}/${maxRounds} rounds)`;
       }
 
-      if (!failedReason && Number(pData.deadline) && now > Number(pData.deadline) && !allGoalsMet) {
+      if (!failedReason && Number(pData.deadline) && now > Number(pData.deadline) && progress < goalElims) {
         failedReason = "Time limit expired";
       }
 
-      if (!failedReason && challenge.requireMatchEnd && telem && Number(telem.matchEndedAt || 0) > acceptedAt && telem.matchActive === false && !allGoalsMet) {
+      if (!failedReason && challenge.requireMatchEnd && telem && Number(telem.matchEndedAt || 0) > acceptedAt && telem.matchActive === false && progress < goalElims) {
         failedReason = "Match ended before reaching goal";
       }
+
+      const objectivesMet =
+        progress >= goalElims &&
+        assistsProgress >= reqAssists &&
+        savesProgress >= reqSaves &&
+        shotsProgress >= reqShots &&
+        (maxRounds === null || roundsElapsed <= maxRounds);
 
       if (failedReason) {
         updates[`participants/${pKey}/status`] = "failed";
         updates[`participants/${pKey}/failReason`] = failedReason;
         updates[`participants/${pKey}/updatedAt`] = now;
         changed = true;
-      } else if (allGoalsMet) {
+      } else if (objectivesMet) {
         updates[`participants/${pKey}/status`] = "completed";
         updates[`participants/${pKey}/completedAt`] = now;
         updates[`participants/${pKey}/updatedAt`] = now;
@@ -614,12 +647,15 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
       ? Math.max(0, Math.floor(Number(payload.maxDeaths)))
       : null;
     const characterRequirement = isIndividual ? String(payload.characterRequirement || "").trim() : "";
-    const assistsRequired = payload.assistsRequired !== undefined && payload.assistsRequired !== "" && payload.assistsRequired !== null ? Math.max(0, Math.floor(Number(payload.assistsRequired))) : 0;
-    const savesRequired = payload.savesRequired !== undefined && payload.savesRequired !== "" && payload.savesRequired !== null ? Math.max(0, Math.floor(Number(payload.savesRequired))) : 0;
-    const shotsOnGoalRequired = payload.shotsOnGoalRequired !== undefined && payload.shotsOnGoalRequired !== "" && payload.shotsOnGoalRequired !== null ? Math.max(0, Math.floor(Number(payload.shotsOnGoalRequired))) : 0;
-    const weaponType = String(payload.weaponType || "").trim().toLowerCase();
-    const headshotRequired = Boolean(payload.headshotRequired);
-    const maxRounds = payload.maxRounds !== undefined && payload.maxRounds !== "" && payload.maxRounds !== null ? Math.max(1, Math.floor(Number(payload.maxRounds))) : null;
+
+    const assists = Math.max(0, Math.floor(Number(payload.assists) || 0));
+    const saves = Math.max(0, Math.floor(Number(payload.saves) || 0));
+    const shots = Math.max(0, Math.floor(Number(payload.shots) || 0));
+    const weaponType = String(payload.weaponType || "").trim();
+    const headshot = Boolean(payload.headshot);
+    const maxRounds = payload.maxRounds !== undefined && payload.maxRounds !== "" && payload.maxRounds !== null
+      ? Math.max(1, Math.floor(Number(payload.maxRounds)))
+      : null;
 
     if (!title) throw new Error("Enter a challenge title.");
     if (!Number.isInteger(eliminations) || eliminations < 1 || eliminations > 1000) {
@@ -688,10 +724,6 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
           deadline: (noTimeLimit || requireMatchEnd) ? null : now + timeLimitMinutes * 60000
         } : {}),
         deaths: 0,
-        assists: 0,
-        saves: 0,
-        shotsOnGoal: 0,
-        currentRound: 1,
         updatedAt: now
       };
     }
@@ -703,11 +735,11 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
       requireMatchEnd,
       maxDeaths,
       characterRequirement,
-      assistsRequired,
-      savesRequired,
-      shotsOnGoalRequired,
+      assists,
+      saves,
+      shots,
       weaponType,
-      headshotRequired,
+      headshot,
       maxRounds
     });
 
@@ -725,11 +757,11 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
       maxDeaths,
       requireMatchEnd,
       characterRequirement,
-      assistsRequired,
-      savesRequired,
-      shotsOnGoalRequired,
+      assists,
+      saves,
+      shots,
       weaponType,
-      headshotRequired,
+      headshot,
       maxRounds,
       creatorId: actorKey,
       creatorName: myIdentity.name.slice(0, 50),
@@ -792,10 +824,6 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
           lastTotal: startElims,
           progress: 0,
           deaths: 0,
-          assists: 0,
-          saves: 0,
-          shotsOnGoal: 0,
-          currentRound: 1,
           deadline: (challenge.noTimeLimit || challenge.requireMatchEnd) ? null : now + Number(challenge.timeLimitMinutes || 0) * 60000,
           updatedAt: now
         };
@@ -817,10 +845,6 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
         lastTotal: startElims,
         progress: 0,
         deaths: 0,
-        assists: 0,
-        saves: 0,
-        shotsOnGoal: 0,
-        currentRound: 1,
         updatedAt: now
       };
       await update(ref(db, `challenges/${payload.challengeId}`), {
