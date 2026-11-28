@@ -64,11 +64,44 @@
     td input[type="checkbox"]{width:18px;height:18px;accent-color:var(--lime);cursor:pointer}
     .avatar-preview{width:30px;height:30px;border-radius:3px;object-fit:cover;border:1px solid var(--line);background:var(--panel);vertical-align:middle}
     .toast{position:fixed;right:20px;bottom:20px;z-index:2147483647;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--lime);background:var(--panel);box-shadow:0 12px 32px #000a;font-size:13px;font-weight:600}
+
+    /* Challenge Admin Styles */
+    .challenge-admin-grid{display:grid;grid-template-columns:minmax(310px,380px) minmax(0,1fr);gap:16px;align-items:start}
+    .form-section{padding:12px;border:1px solid var(--line);border-radius:3px;background:var(--ink);display:grid;gap:10px}
+    .form-section-title{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--lime);margin:0}
+    .field-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .points-preview{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--lime);border-radius:3px;background:#0095ff18;font-weight:700}
+    .challenge-card{padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--ink);margin-bottom:12px;display:grid;gap:10px}
+    .challenge-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+    .challenge-card-title{margin:0;font-size:16px;font-weight:700;color:var(--lime)}
+    .challenge-card-meta{margin:3px 0 0;font-size:11px;color:var(--muted)}
+    .challenge-badges{display:flex;flex-wrap:wrap;gap:6px}
+    .challenge-badge{padding:3px 8px;border-radius:3px;border:1px solid var(--line);background:var(--panel);font-size:11px;font-weight:700;color:var(--paper)}
+    .challenge-badge.highlight{border-color:#0095ff77;background:#0095ff1c;color:#7cc8ff}
+    .challenge-players{display:grid;gap:8px}
+    .challenge-player-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:3px;background:var(--panel);border:1px solid #ffffff14}
+    .challenge-p-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:12px;overflow:hidden}
+    .challenge-p-avatar img{width:100%;height:100%;object-fit:cover}
+    .challenge-p-bar-track{height:6px;border-radius:999px;background:var(--ink);overflow:hidden;margin-top:5px}
+    .challenge-p-bar-fill{height:100%;background:var(--lime);transition:width .25s ease}
+    .challenge-p-bar-fill.completed{background:#3dd68c}
+    .challenge-p-bar-fill.failed{background:#ff795b}
+    .challenge-status-pill{padding:2px 7px;border-radius:3px;font-size:10px;font-weight:800;text-transform:uppercase;background:var(--soft);color:var(--muted)}
+    .challenge-status-pill.active,.challenge-status-pill.open{background:#0095ff28;color:#7cc8ff}
+    .challenge-status-pill.completed{background:#3dd68c26;color:#7df2b8}
+    .challenge-status-pill.failed,.challenge-status-pill.denied,.challenge-status-pill.abandoned,.challenge-status-pill.expired{background:#ff795b24;color:#ff9c87}
+    .challenge-status-pill.pending,.challenge-status-pill.waiting{background:#e8bb4926;color:#f5d06e}
+    .challenge-actions{display:flex;flex-wrap:wrap;gap:8px}
+
     [hidden]{display:none!important}
+    @media (max-width: 860px) {
+      .challenge-admin-grid{grid-template-columns:1fr}
+    }
     @media (max-width: 680px) {
       .desktop-nav-links{display:none}
       .mobile-nav-dropdown{display:inline-flex}
       .account-trigger span{display:none}
+      .field-grid-3{grid-template-columns:1fr}
     }
   </style>
 </head>
@@ -105,7 +138,7 @@
 
     <section class="gate" id="auth-gate">
       <h1 id="gate-title">Admin Sign In</h1>
-      <p id="gate-desc">Sign in with an approved admin Google or Discord account to manage leaderboards, session stats, and user permissions directly in Firebase.</p>
+      <p id="gate-desc">Sign in with an approved admin Google or Discord account to manage leaderboards, session stats, challenges, and user permissions directly in Firebase.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn primary" id="signin-btn" type="button"><img src="google.svg" alt="" width="18" height="18"><span>Continue with Google</span></button>
         <button class="btn primary" id="discord-signin-btn" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><img src="discord.svg" alt="" width="18" height="18"><span>Continue with Discord</span></button>
@@ -120,6 +153,7 @@
       <div class="tabs" role="tablist">
         <button class="tab-btn" role="tab" aria-selected="true" data-tab="leaderboards">Leaderboards (Sheet Grid)</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="session">Session & Hunt Controls</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="challenges">Challenges</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="users">Users & Admin Roles</button>
       </div>
 
@@ -130,6 +164,10 @@
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <h2>Game Sheet</h2>
               <select id="game-select" style="height:36px;padding:0 12px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);font-weight:700"></select>
+              <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">
+                <span>OW Game ID</span>
+                <input id="board-ow-game-id" type="number" inputmode="numeric" placeholder="Auto" style="width:92px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper)">
+              </label>
               <button class="btn" id="new-game-btn" type="button">+ New Game Tab</button>
               <button class="btn danger" id="delete-game-btn" type="button">Delete Tab</button>
             </div>
@@ -229,7 +267,140 @@
         </div>
       </section>
 
-      <!-- TAB 3: USERS & ADMIN PERMISSIONS -->
+      <!-- TAB 3: CHALLENGES -->
+      <section id="panel-challenges" hidden>
+        <div class="challenge-admin-grid">
+          <!-- Create Challenge Form -->
+          <div class="card" style="margin:0">
+            <div class="card-header">
+              <h2>Create Challenge</h2>
+            </div>
+            <form id="admin-challenge-form" style="display:grid;gap:12px">
+              <div class="field">
+                <label>Challenge Mode</label>
+                <select id="adm-ch-mode">
+                  <option value="group">Group Challenge (Online Players)</option>
+                  <option value="individual">Individual Challenge</option>
+                  <option value="1v1">1v1 Duel</option>
+                </select>
+              </div>
+
+              <div class="field" id="adm-ch-target-wrap" hidden>
+                <label>Target Player</label>
+                <select id="adm-ch-target"></select>
+              </div>
+
+              <div class="field">
+                <label>Challenge Title</label>
+                <input id="adm-ch-title" type="text" maxlength="60" required placeholder="Most eliminations wins">
+              </div>
+
+              <div class="form-section">
+                <p class="form-section-title">1. Eliminations & Deaths</p>
+                <div class="field">
+                  <label>Eliminations Required</label>
+                  <input id="adm-ch-elims" type="number" inputmode="numeric" min="1" max="1000" value="10" required>
+                </div>
+                <div class="field">
+                  <label>Max Deaths Allowed (optional)</label>
+                  <input id="adm-ch-max-deaths" type="number" inputmode="numeric" min="0" max="999" placeholder="Unlimited">
+                </div>
+              </div>
+
+              <div class="form-section" id="adm-ch-char-wrap" hidden>
+                <p class="form-section-title">2. Character Requirement (Individual Only)</p>
+                <div class="field">
+                  <label>Required Character / Hero (optional)</label>
+                  <input id="adm-ch-char" type="text" maxlength="40" placeholder="e.g. Spider-Man">
+                </div>
+              </div>
+
+              <div class="form-section">
+                <p class="form-section-title">3. Rocket League & Siege Parameters</p>
+                <div class="field-grid-3">
+                  <div class="field">
+                    <label>Assists</label>
+                    <input id="adm-ch-assists" type="number" inputmode="numeric" min="0" max="500" placeholder="0">
+                  </div>
+                  <div class="field">
+                    <label>Saves</label>
+                    <input id="adm-ch-saves" type="number" inputmode="numeric" min="0" max="500" placeholder="0">
+                  </div>
+                  <div class="field">
+                    <label>Shots</label>
+                    <input id="adm-ch-shots" type="number" inputmode="numeric" min="0" max="1000" placeholder="0">
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Weapon Type (Siege)</label>
+                  <select id="adm-ch-weapon">
+                    <option value="">Any Weapon</option>
+                    <option value="assault_rifle">Assault Rifle</option>
+                    <option value="submachine_gun">Submachine Gun</option>
+                    <option value="shotgun">Shotgun</option>
+                    <option value="marksman_rifle">Marksman Rifle</option>
+                    <option value="light_machine_gun">Light Machine Gun</option>
+                    <option value="sniper_rifle">Sniper Rifle</option>
+                    <option value="handgun">Handgun</option>
+                    <option value="machine_pistol">Machine Pistol</option>
+                    <option value="hand_cannon">Hand Cannon</option>
+                    <option value="ballistic_shield">Ballistic Shield</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Max Rounds (Siege, optional)</label>
+                  <input id="adm-ch-max-rounds" type="number" inputmode="numeric" min="1" max="50" placeholder="Unlimited">
+                </div>
+                <label class="checkbox-field">
+                  <input id="adm-ch-headshot" type="checkbox">
+                  <span>Headshot eliminations bonus (Siege)</span>
+                </label>
+              </div>
+
+              <div class="form-section">
+                <p class="form-section-title">4. Time & Match Constraints</p>
+                <div class="field">
+                  <label>Time Limit (Minutes)</label>
+                  <input id="adm-ch-time" type="number" inputmode="numeric" min="1" max="1440" value="30" required>
+                </div>
+                <label class="checkbox-field">
+                  <input id="adm-ch-no-time" type="checkbox">
+                  <span>No time limit</span>
+                </label>
+                <label class="checkbox-field">
+                  <input id="adm-ch-require-end" type="checkbox">
+                  <span>Must complete before match ends</span>
+                </label>
+              </div>
+
+              <div class="points-preview">
+                <span>Estimated Reward</span>
+                <strong id="adm-ch-points-preview" style="color:var(--lime);font:800 22px var(--display)">20 PTS</strong>
+              </div>
+
+              <button class="btn primary" type="submit" style="width:100%">Create & Send Challenge</button>
+            </form>
+          </div>
+
+          <!-- Manage Existing Challenges -->
+          <div class="card" style="margin:0">
+            <div class="card-header">
+              <h2>Active & Past Challenges</h2>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="adm-eval-challenges-btn" type="button">Evaluate Progress Now</button>
+                <button class="btn danger" id="adm-clear-finished-btn" type="button">Clear Finished</button>
+              </div>
+            </div>
+            <div id="adm-active-challenges-list"></div>
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)" id="adm-finished-challenges-wrap" hidden>
+              <h3 style="margin:0 0 12px;font:800 18px var(--display);text-transform:uppercase;color:var(--muted)" id="adm-finished-heading">Finished Challenges</h3>
+              <div id="adm-finished-challenges-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: USERS & ADMIN PERMISSIONS -->
       <section id="panel-users" class="card" hidden>
         <div class="card-header">
           <div>
@@ -257,21 +428,41 @@
   <script type="module">
     import {
       auth, db, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, signOut,
-      ref, get, set, update, remove, onValue, startDiscordOAuth, extractDiscordTokenFromUrl,
-      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, normalizeRowsFromBoard
+      ref, get, set, update, remove, onValue, runTransaction, startDiscordOAuth, extractDiscordTokenFromUrl,
+      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, normalizeRowsFromBoard,
+      calculateChallengePoints, runFirebaseChallengeAction, evaluateActiveChallenges, startChallengeTracker
     } from "./firebase-bridge.js";
+
+    const DEFAULT_OVERWOLF_IDS = {
+      "rocket league": 10798,
+      "rainbow six siege": 10826,
+      "rainbow 6 siege": 10826,
+      "marvel rivals": 24890,
+      "overwatch": 10844,
+      "overwatch 2": 10844,
+      "valorant": 21640,
+      "counter-strike 2": 22730,
+      "cs2": 22730,
+      "fortnite": 21216,
+      "apex legends": 21566,
+      "deadlock": 24482
+    };
 
     let boardsCache = {};
     let sessionCache = {};
     let usersCache = {};
+    let challengesCache = {};
     let selectedBoardId = "";
+    let currentAdminUser = null;
+    let currentAdminRecord = null;
 
     const esc = (v) => String(v ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+  .replace(/&/g, "&amp;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;");
+
 
     const toastEl = document.querySelector("#toast");
     function showToast(msg) {
@@ -312,6 +503,7 @@
         const target = btn.dataset.tab;
         document.querySelector("#panel-leaderboards").hidden = target !== "leaderboards";
         document.querySelector("#panel-session").hidden = target !== "session";
+        document.querySelector("#panel-challenges").hidden = target !== "challenges";
         document.querySelector("#panel-users").hidden = target !== "users";
       });
     });
@@ -382,6 +574,9 @@
         return;
       }
 
+      currentAdminUser = user;
+      currentAdminRecord = record;
+
       gate.hidden = true;
       app.hidden = false;
       nav.hidden = false;
@@ -412,6 +607,7 @@
         menuHeader.style.backgroundColor = "var(--soft)";
       }
 
+      startChallengeTracker();
       bindRealtimeAdminData();
     }
 
@@ -455,6 +651,11 @@
         usersCache = snap.exists() ? snap.val() : {};
         renderBoardTable();
         renderUsersTable();
+        populateChallengeTargetSelect();
+      });
+      onValue(ref(db, "challenges"), (snap) => {
+        challengesCache = snap.exists() ? snap.val() : {};
+        renderAdminChallenges();
       });
     }
 
@@ -482,12 +683,19 @@
     function renderBoardTable() {
       const tbody = document.querySelector("#board-tbody");
       const board = boardsCache[selectedBoardId];
+      const owInput = document.querySelector("#board-ow-game-id");
       if (!board) {
         tbody.replaceChildren();
+        if (owInput) owInput.value = "";
         return;
       }
-      const isFortnite = String(board.name || "").trim().toLowerCase() === "fortnite";
-      const isCS2 = String(board.name || "").trim().toLowerCase() === "counter-strike 2";
+      const normName = String(board.name || "").trim().toLowerCase();
+      if (owInput) {
+        owInput.value = board.overwolfGameId || DEFAULT_OVERWOLF_IDS[normName] || "";
+      }
+
+      const isFortnite = normName === "fortnite";
+      const isCS2 = normName === "counter-strike 2";
       const characterHeading = document.querySelector("#character-column-heading");
       if (characterHeading) {
         characterHeading.hidden = isFortnite;
@@ -605,7 +813,11 @@
     document.querySelector("#save-board-btn").addEventListener("click", async () => {
       const board = boardsCache[selectedBoardId];
       if (!board) return;
-      const isFortnite = String(board.name || "").trim().toLowerCase() === "fortnite";
+      const normName = String(board.name || "").trim().toLowerCase();
+      const isFortnite = normName === "fortnite";
+      const owGameIdRaw = document.querySelector("#board-ow-game-id")?.value.trim();
+      const overwolfGameId = owGameIdRaw ? Number(owGameIdRaw) : (DEFAULT_OVERWOLF_IDS[normName] || null);
+
       const trs = [...document.querySelectorAll("#board-tbody tr")];
       const rows = [];
       const players = {};
@@ -629,7 +841,7 @@
         players[safeKey] = { image: img, eliminations: elims, name, gameUsername, character, active, placement };
       });
 
-      const updates = { id: selectedBoardId, name: board.name, rows, players };
+      const updates = { id: selectedBoardId, name: board.name, overwolfGameId, rows, players };
       if (isFortnite) {
         updates.treasures = [...document.querySelectorAll("#treasure-tbody tr")].map(tr => ({
           icon: tr.querySelector('[data-tcol="icon"]').value.trim(),
@@ -645,7 +857,8 @@
       const name = prompt("Enter new game tab name:");
       if (!name || !name.trim()) return;
       const newId = String(Date.now());
-      await set(ref(db, `leaderboards/${newId}`), { id: newId, name: name.trim(), rows: [], players: {} });
+      const owId = DEFAULT_OVERWOLF_IDS[name.trim().toLowerCase()] || null;
+      await set(ref(db, `leaderboards/${newId}`), { id: newId, name: name.trim(), overwolfGameId: owId, rows: [], players: {} });
       selectedBoardId = newId;
       showToast(`Created game tab "${name.trim()}".`);
     });
@@ -687,6 +900,7 @@
     document.querySelector("#save-session-btn").addEventListener("click", async () => {
       const gameTitle = document.querySelector("#sess-game").value;
       const matched = Object.entries(boardsCache).find(([, b]) => b.name === gameTitle);
+      const owId = matched?.[1]?.overwolfGameId || DEFAULT_OVERWOLF_IDS[String(gameTitle).trim().toLowerCase()] || null;
       const payload = {
         eliminations: Number(document.querySelector("#sess-elims").value) || 0,
         wins: Number(document.querySelector("#sess-wins").value) || 0,
@@ -695,6 +909,7 @@
         gameSheetId: matched ? matched[0] : "",
         activeGameId: matched ? matched[0] : "",
         activeGameName: gameTitle,
+        overwolfGameId: owId,
         fortnite: {
           eliminations: Number(document.querySelector("#fn-elims").value) || 0,
           wins: Number(document.querySelector("#fn-wins").value) || 0,
@@ -749,6 +964,274 @@
       showToast("Pirate Hunt stats and treasure quantities reset to 0!");
     });
 
+    // ==========================================
+    // TAB 3: ADMIN CHALLENGE CAPABILITIES
+    // ==========================================
+    const admModeEl = document.querySelector("#adm-ch-mode");
+    const admTargetWrapEl = document.querySelector("#adm-ch-target-wrap");
+    const admTargetEl = document.querySelector("#adm-ch-target");
+    const admCharWrapEl = document.querySelector("#adm-ch-char-wrap");
+    const admCharEl = document.querySelector("#adm-ch-char");
+    const admTimeEl = document.querySelector("#adm-ch-time");
+    const admNoTimeEl = document.querySelector("#adm-ch-no-time");
+    const admReqEndEl = document.querySelector("#adm-ch-require-end");
+
+    function populateChallengeTargetSelect() {
+      const myKey = currentAdminRecord?.recordKey || "";
+      const candidates = Object.entries(usersCache)
+        .map(([k, u]) => ({ key: u?.recordKey || k, ...u }))
+        .filter(u => u.key !== myKey);
+      admTargetEl.replaceChildren(...candidates.map(u => {
+        const opt = document.createElement("option");
+        opt.value = u.key;
+        opt.textContent = u.leaderboardName || u.label || u.uid || u.discordId || u.key;
+        return opt;
+      }));
+    }
+
+    function syncAdminChallengeFormVisibility() {
+      const mode = admModeEl.value;
+      admTargetWrapEl.hidden = mode === "group";
+      admCharWrapEl.hidden = mode !== "individual";
+      if (mode !== "individual") admCharEl.value = "";
+
+      if (admReqEndEl.checked) {
+        admNoTimeEl.checked = false;
+        admNoTimeEl.disabled = true;
+        admTimeEl.disabled = true;
+        admTimeEl.required = false;
+      } else {
+        admNoTimeEl.disabled = false;
+        admTimeEl.disabled = admNoTimeEl.checked;
+        admTimeEl.required = !admNoTimeEl.checked;
+      }
+      updateAdminChallengePointsPreview();
+    }
+
+    function updateAdminChallengePointsPreview() {
+      const pts = calculateChallengePoints({
+        eliminations: document.querySelector("#adm-ch-elims").value,
+        timeLimitMinutes: admTimeEl.value,
+        noTimeLimit: admNoTimeEl.checked,
+        requireMatchEnd: admReqEndEl.checked,
+        maxDeaths: document.querySelector("#adm-ch-max-deaths").value,
+        characterRequirement: admModeEl.value === "individual" ? admCharEl.value : "",
+        assists: document.querySelector("#adm-ch-assists").value,
+        saves: document.querySelector("#adm-ch-saves").value,
+        shots: document.querySelector("#adm-ch-shots").value,
+        weaponType: document.querySelector("#adm-ch-weapon").value,
+        headshot: document.querySelector("#adm-ch-headshot").checked,
+        maxRounds: document.querySelector("#adm-ch-max-rounds").value
+      });
+      document.querySelector("#adm-ch-points-preview").textContent = `${pts.toLocaleString()} PTS`;
+    }
+
+    admModeEl.addEventListener("change", syncAdminChallengeFormVisibility);
+    admNoTimeEl.addEventListener("change", syncAdminChallengeFormVisibility);
+    admReqEndEl.addEventListener("change", syncAdminChallengeFormVisibility);
+    ["#adm-ch-elims", "#adm-ch-max-deaths", "#adm-ch-char", "#adm-ch-assists", "#adm-ch-saves", "#adm-ch-shots", "#adm-ch-max-rounds", "#adm-ch-time"]
+      .forEach(sel => document.querySelector(sel)?.addEventListener("input", updateAdminChallengePointsPreview));
+    document.querySelector("#adm-ch-weapon")?.addEventListener("change", updateAdminChallengePointsPreview);
+    document.querySelector("#adm-ch-headshot")?.addEventListener("change", updateAdminChallengePointsPreview);
+
+    document.querySelector("#admin-challenge-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentAdminRecord) return;
+      try {
+        const mode = admModeEl.value;
+        const assistsVal = document.querySelector("#adm-ch-assists").value.trim();
+        const savesVal = document.querySelector("#adm-ch-saves").value.trim();
+        const shotsVal = document.querySelector("#adm-ch-shots").value.trim();
+        const maxRoundsVal = document.querySelector("#adm-ch-max-rounds").value.trim();
+        const weaponVal = document.querySelector("#adm-ch-weapon").value;
+
+        await runFirebaseChallengeAction(currentAdminUser, currentAdminRecord, "create", {
+          mode,
+          title: document.querySelector("#adm-ch-title").value,
+          eliminations: Number(document.querySelector("#adm-ch-elims").value) || 1,
+          maxDeaths: document.querySelector("#adm-ch-max-deaths").value,
+          assists: assistsVal === "" ? 0 : Number(assistsVal),
+          saves: savesVal === "" ? 0 : Number(savesVal),
+          shots: shotsVal === "" ? 0 : Number(shotsVal),
+          weapon_type: weaponVal,
+          weaponType: weaponVal,
+          maxRounds: maxRoundsVal === "" ? null : Number(maxRoundsVal),
+          headshot: document.querySelector("#adm-ch-headshot").checked,
+          noTimeLimit: admNoTimeEl.checked,
+          requireMatchEnd: admReqEndEl.checked,
+          characterRequirement: mode === "individual" ? admCharEl.value : "",
+          timeLimitMinutes: Number(admTimeEl.value) || 30,
+          gameTitle: sessionCache.gameTitle || boardsCache[selectedBoardId]?.name || "",
+          targetUserKey: mode === "group" ? "" : admTargetEl.value
+        });
+        document.querySelector("#admin-challenge-form").reset();
+        syncAdminChallengeFormVisibility();
+        showToast("Challenge created and sent!");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.querySelector("#adm-eval-challenges-btn")?.addEventListener("click", async () => {
+      await evaluateActiveChallenges();
+      showToast("Re-evaluated active challenges.");
+    });
+
+    document.querySelector("#adm-clear-finished-btn")?.addEventListener("click", async () => {
+      const finishedStatuses = new Set(["completed", "failed", "denied", "abandoned", "expired"]);
+      const finishedIds = Object.entries(challengesCache)
+        .filter(([, c]) => c && finishedStatuses.has(c.status))
+        .map(([id]) => id);
+      if (!finishedIds.length) {
+        showToast("No finished challenges to clear.");
+        return;
+      }
+      if (!confirm(`Delete ${finishedIds.length} finished challenge(s) from Firebase?`)) return;
+      const updates = {};
+      finishedIds.forEach(id => { updates[`challenges/${id}`] = null; });
+      await update(ref(db), updates);
+      showToast(`Cleared ${finishedIds.length} finished challenge(s).`);
+    });
+
+    function buildAdminChallengeCard(id, c) {
+      const card = document.createElement("div");
+      card.className = "challenge-card";
+      const goal = Math.max(1, Number(c.eliminations) || 1);
+      const modeLabel = c.mode === "1v1" ? "1v1 Duel" : c.mode === "group" ? "Group Challenge" : "Individual";
+      const timeLabel = c.requireMatchEnd ? "Before match ends" : (c.noTimeLimit ? "No time limit" : (c.timeLimitMinutes ? `${c.timeLimitMinutes}m` : ""));
+      const weaponVal = c.weapon_type || c.weaponType || "";
+
+      const badges = [
+        `<span class="challenge-badge">${esc(modeLabel)}</span>`,
+        `<span class="challenge-badge highlight">+${Number(c.rewardPoints) || 0} PTS</span>`,
+        timeLabel ? `<span class="challenge-badge">${esc(timeLabel)}</span>` : "",
+        c.mode === "individual" && c.characterRequirement ? `<span class="challenge-badge highlight">Character: ${esc(c.characterRequirement)}</span>` : "",
+        c.maxDeaths !== null && c.maxDeaths !== undefined && c.maxDeaths !== "" ? `<span class="challenge-badge highlight">Max Deaths: ${Number(c.maxDeaths)}</span>` : "",
+        Number(c.assists) > 0 ? `<span class="challenge-badge highlight">Assists: ${Number(c.assists)}</span>` : "",
+        Number(c.saves) > 0 ? `<span class="challenge-badge highlight">Saves: ${Number(c.saves)}</span>` : "",
+        Number(c.shots) > 0 ? `<span class="challenge-badge highlight">Shots: ${Number(c.shots)}</span>` : "",
+        weaponVal ? `<span class="challenge-badge highlight">Weapon: ${esc(weaponVal.replace(/_/g, " "))}</span>` : "",
+        c.headshot ? `<span class="challenge-badge highlight">Headshot</span>` : "",
+        c.maxRounds !== null && c.maxRounds !== undefined && c.maxRounds !== "" ? `<span class="challenge-badge highlight">Max Rounds: ${Number(c.maxRounds)}</span>` : ""
+      ].filter(Boolean).join("");
+
+      const playersHtml = Object.entries(c.participants || {}).map(([pKey, p]) => {
+        const prog = Math.max(0, Number(p.progress) || 0);
+        const pct = Math.min(100, Math.round((prog / goal) * 100));
+        const pStatus = String(p.status || "pending");
+        const failInfo = p.failReason ? ` (${esc(p.failReason)})` : "";
+        return `
+          <div class="challenge-player-row">
+            <div class="challenge-p-avatar">
+              ${p.image ? `<img src="${esc(p.image)}" alt="">` : esc(String(p.name || "?").slice(0, 1))}
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700">
+                <span>${esc(p.name || pKey)}</span>
+                <span style="color:var(--muted)">${prog} / ${goal} elims${failInfo}</span>
+              </div>
+              <div class="challenge-p-bar-track">
+                <div class="challenge-p-bar-fill ${esc(pStatus)}" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <span class="challenge-status-pill ${esc(pStatus)}">${esc(pStatus)}</span>
+          </div>
+        `;
+      }).join("");
+
+      const isFinished = ["completed", "failed", "denied", "abandoned", "expired"].includes(c.status);
+
+      card.innerHTML = `
+        <div class="challenge-card-top">
+          <div>
+            <h3 class="challenge-card-title">${esc(c.title)}</h3>
+            <p class="challenge-card-meta">By ${esc(c.creatorName || "Player")} • ID: ${esc(id)}</p>
+          </div>
+          <span class="challenge-status-pill ${esc(c.status || "open")}">${esc(c.status || "open")}</span>
+        </div>
+        <div class="challenge-badges">${badges}</div>
+        <div class="challenge-players">${playersHtml}</div>
+        <div class="challenge-actions">
+          ${!isFinished ? `<button class="btn primary" data-ch-act="complete" type="button">Force Complete</button>` : ""}
+          ${!isFinished ? `<button class="btn" data-ch-act="fail" type="button">Force Fail</button>` : ""}
+          <button class="btn danger" data-ch-act="delete" type="button">Delete</button>
+        </div>
+      `;
+
+      card.querySelector('[data-ch-act="complete"]')?.addEventListener("click", async () => {
+        const now = Date.now();
+        const updates = { status: "completed", completedAt: now };
+        const reward = Number(c.rewardPoints) || 0;
+        for (const [pKey, p] of Object.entries(c.participants || {})) {
+          if (p.status === "active" || p.status === "pending") {
+            updates[`participants/${pKey}/status`] = "completed";
+            updates[`participants/${pKey}/progress`] = goal;
+            updates[`participants/${pKey}/completedAt`] = now;
+            if (!p.pointsAwarded && reward > 0) {
+              updates[`participants/${pKey}/pointsAwarded`] = true;
+              const uRec = usersCache[pKey] || Object.values(usersCache).find(u => u.uid === pKey || u.recordKey === pKey);
+              const targetKey = uRec?.recordKey || pKey;
+              await runTransaction(ref(db, `users/${targetKey}/challengePoints`), pts => (Number(pts) || 0) + reward);
+            }
+          }
+        }
+        await update(ref(db, `challenges/${id}`), updates);
+        showToast(`Marked "${c.title}" completed and awarded points.`);
+      });
+
+      card.querySelector('[data-ch-act="fail"]')?.addEventListener("click", async () => {
+        const now = Date.now();
+        const updates = { status: "failed", failedAt: now };
+        for (const [pKey, p] of Object.entries(c.participants || {})) {
+          if (p.status === "active" || p.status === "pending") {
+            updates[`participants/${pKey}/status`] = "failed";
+            updates[`participants/${pKey}/failReason`] = "Marked failed by admin";
+            updates[`participants/${pKey}/updatedAt`] = now;
+          }
+        }
+        await update(ref(db, `challenges/${id}`), updates);
+        showToast(`Marked "${c.title}" as failed.`);
+      });
+
+      card.querySelector('[data-ch-act="delete"]')?.addEventListener("click", async () => {
+        if (!confirm(`Delete challenge "${c.title}"?`)) return;
+        await remove(ref(db, `challenges/${id}`));
+        showToast(`Deleted "${c.title}".`);
+      });
+
+      return card;
+    }
+
+    function renderAdminChallenges() {
+      const activeList = document.querySelector("#adm-active-challenges-list");
+      const finishedWrap = document.querySelector("#adm-finished-challenges-wrap");
+      const finishedList = document.querySelector("#adm-finished-challenges-list");
+      const finishedHeading = document.querySelector("#adm-finished-heading");
+      if (!activeList) return;
+
+      const entries = Object.entries(challengesCache || {}).sort((a, b) => Number(b[1]?.createdAt || 0) - Number(a[1]?.createdAt || 0));
+      const finishedStatuses = new Set(["completed", "failed", "denied", "abandoned", "expired"]);
+      const activeEntries = entries.filter(([, c]) => c && !finishedStatuses.has(c.status));
+      const finishedEntries = entries.filter(([, c]) => c && finishedStatuses.has(c.status));
+
+      if (!activeEntries.length) {
+        activeList.innerHTML = `<p style="color:var(--muted);margin:0">No active challenges right now.</p>`;
+      } else {
+        activeList.replaceChildren(...activeEntries.map(([id, c]) => buildAdminChallengeCard(id, c)));
+      }
+
+      if (finishedEntries.length > 0) {
+        finishedWrap.hidden = false;
+        finishedHeading.textContent = `Finished Challenges (${finishedEntries.length})`;
+        finishedList.replaceChildren(...finishedEntries.map(([id, c]) => buildAdminChallengeCard(id, c)));
+      } else {
+        finishedWrap.hidden = true;
+      }
+    }
+
+    // ==========================================
+    // TAB 4: USERS & ADMIN PERMISSIONS
+    // ==========================================
     function detectMissingUsersFromBoards() {
       const missingMap = new Map();
 
@@ -909,7 +1392,6 @@
           return row;
         });
 
-        // Add new rows for users who have a game account for this board but aren't listed yet
         let nextPlacement = updatedRows.length + 1;
         for (const u of userList) {
           if (matchedUserKeys.has(u.recordKey)) continue;

@@ -54,6 +54,15 @@
     .reset-session-btn{padding:0 16px;flex-shrink:0}
     .reset-session-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;display:none}
 
+    /* Game Health Status Banner */
+    .game-health-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:3px;background:var(--panel);font-size:13px;line-height:1.45}
+    .game-health-banner.yellow{border-color:#e8bb4966;border-left-color:#e8bb49;background:#e8bb4914;color:#fae3a2}
+    .game-health-banner.red{border-color:#ff795b70;border-left-color:#ff795b;background:#ff795b18;color:#ffb4a2}
+    .game-health-banner.unsupported{border-color:#8a97b066;border-left-color:#8a97b0;background:#8a97b014;color:#c9d3e6}
+    .game-health-left{display:flex;align-items:center;gap:10px;min-width:0}
+    .game-health-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:currentColor;box-shadow:0 0 8px currentColor}
+    .game-health-pill{padding:2px 8px;border-radius:3px;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;background:#00000038;white-space:nowrap}
+
     .board{border:1px solid var(--line);background:var(--panel);animation:arrive .56s .12s ease-out both;overflow:hidden}
     .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
     .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
@@ -253,6 +262,8 @@
           </button>
         </div>
 
+        <div class="game-health-banner" id="game-health-banner" role="status" aria-live="polite" hidden></div>
+
         <section class="board" aria-label="Leaderboard standings">
           <div class="toolbar">
             <div class="controls">
@@ -449,11 +460,28 @@
       getGameCatalog, normalizeRowsFromBoard, runFirebaseChallengeAction, startChallengeTracker
     } from "./firebase-bridge.js";
 
+    const FALLBACK_OVERWOLF_GAME_IDS = {
+      "rocket league": 10798,
+      "rainbow six siege": 10826,
+      "rainbow 6 siege": 10826,
+      "marvel rivals": 24890,
+      "overwatch": 10844,
+      "overwatch 2": 10844,
+      "valorant": 21640,
+      "counter-strike 2": 22730,
+      "cs2": 22730,
+      "fortnite": 21216,
+      "apex legends": 21566,
+      "deadlock": 24482
+    };
+
     const state = {
       players: [], filter: "all", query: "", authorized: false, isAdmin: false,
       user: null, userRecord: null, actorId: "", gameAccounts: {}, challengePoints: 0,
-      sheetNames: [], sheetIds: {}, selectedSheet: "", activeGameTitle: "", challenges: {}, profileTarget: null,
-      challengeMode: "individual", promptedChallenges: new Set(), incomingChallengeId: null
+      sheetNames: [], sheetIds: {}, overwolfGameIds: {}, selectedSheet: "", activeGameTitle: "",
+      challenges: {}, profileTarget: null, challengeMode: "individual",
+      promptedChallenges: new Set(), incomingChallengeId: null,
+      healthCache: {}
     };
 
     const esc = (v) => String(v ?? "")
@@ -471,12 +499,122 @@
     const pirateHuntLink = document.querySelector("#pirate-hunt-link");
     const adminLink = document.querySelector("#admin-link");
     const accountProfile = document.querySelector("#account-profile"), accountTrigger = document.querySelector("#account-trigger"), accountMenu = document.querySelector("#account-menu");
+    const gameHealthBanner = document.querySelector("#game-health-banner");
 
     if (pirateHuntLink) pirateHuntLink.href = "fortnitehunt.html";
 
     let unsubscribeLeaderboard = null, unsubscribeSession = null, unsubscribePresence = null, unsubscribeChallenges = null, presenceHeartbeat = null;
 
     function number(value) { const parsed = Number.parseInt(String(value ?? "").replace(/,/g, ""), 10); return Number.isFinite(parsed) ? parsed : 0; }
+
+    // ==========================================
+    // OVERWOLF GAME HEALTH BANNER
+    // ==========================================
+    async function fetchOverwolfGameHealth(owGameId) {
+      if (!owGameId) return null;
+      const cacheKey = String(owGameId);
+      const cached = state.healthCache[cacheKey];
+      if (cached && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
+        return cached.data;
+      }
+
+      try {
+        const res = await fetch(`https://game-events-status.overwolf.com/${owGameId}_prod.json`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          state.healthCache[cacheKey] = { data, fetchedAt: Date.now() };
+          return data;
+        }
+      } catch (_) {}
+
+      try {
+        const allRes = await fetch("https://game-events-status.overwolf.com/gamestatus_prod.json", { cache: "no-store" });
+        if (allRes.ok) {
+          const listData = await allRes.json();
+          const entry = Array.isArray(listData)
+            ? listData.find(g => Number(g?.game_id) === Number(owGameId))
+            : null;
+          if (entry) {
+            state.healthCache[cacheKey] = { data: entry, fetchedAt: Date.now() };
+            return entry;
+          }
+        }
+      } catch (_) {}
+
+      return null;
+    }
+
+    async function renderGameHealthBanner(gameTitle = state.selectedSheet, explicitOwGameId = null) {
+      if (!gameHealthBanner) return;
+      const cleanGame = String(gameTitle || "").trim();
+      if (!cleanGame) {
+        gameHealthBanner.hidden = true;
+        return;
+      }
+
+      const owGameId = Number(
+        explicitOwGameId ||
+        state.overwolfGameIds[cleanGame] ||
+        FALLBACK_OVERWOLF_GAME_IDS[cleanGame.toLowerCase()] ||
+        0
+      );
+
+      if (!owGameId) {
+        gameHealthBanner.hidden = true;
+        return;
+      }
+
+      const statusData = await fetchOverwolfGameHealth(owGameId);
+      // Ensure the user hasn't switched games while the fetch was in-flight
+      if (String(state.selectedSheet || "").trim().toLowerCase() !== cleanGame.toLowerCase()) return;
+
+      if (!statusData) {
+        gameHealthBanner.hidden = true;
+        return;
+      }
+
+      const code = Number(statusData.state);
+      const isDisabled = Boolean(statusData.disabled);
+      const maintenanceMsg = String(statusData.maintenance_msg || "").trim();
+
+      // State 1 = Green (Good to go) -> hide warning banner
+      if (code === 1 && !isDisabled) {
+        gameHealthBanner.hidden = true;
+        return;
+      }
+
+      let variant = "yellow";
+      let pillLabel = "Partial Events";
+      let summaryText = maintenanceMsg || `${cleanGame} live game events are partially degraded; some stats may not update automatically.`;
+
+      if (code === 3 || isDisabled) {
+        variant = "red";
+        pillLabel = "Events Offline";
+        summaryText = maintenanceMsg || `${cleanGame} live game events are currently unavailable due to a game update or maintenance.`;
+      } else if (code === 0) {
+        variant = "unsupported";
+        pillLabel = "Unsupported";
+        summaryText = maintenanceMsg || `Automated Overwolf event tracking is not supported for ${cleanGame}.`;
+      } else if (Array.isArray(statusData.features) && !maintenanceMsg) {
+        const degraded = statusData.features
+          .filter(f => Number(f?.state) === 2 || Number(f?.state) === 3)
+          .map(f => f.name)
+          .filter(Boolean);
+        if (degraded.length > 0) {
+          summaryText = `${cleanGame} live tracking has impaired features (${degraded.join(", ")}).`;
+        }
+      }
+
+      gameHealthBanner.className = `game-health-banner ${variant}`;
+      gameHealthBanner.innerHTML = `
+        <div class="game-health-left">
+          <span class="game-health-dot" aria-hidden="true"></span>
+          <span><strong>Overwolf Tracking Status:</strong> ${esc(summaryText)}</span>
+        </div>
+        <span class="game-health-pill">${esc(pillLabel)}</span>
+      `;
+      gameHealthBanner.hidden = false;
+    }
 
     function formatCreatedDateTime(ts) {
       if (!ts) return "Unknown time";
@@ -1025,6 +1163,7 @@
         selectEl.disabled = false;
 
         updatePirateHuntButton();
+        renderGameHealthBanner(state.selectedSheet);
         subscribeToLiveUpdates();
       } catch (e) {
         errorBox.textContent = e.message;
@@ -1052,12 +1191,18 @@
       const sheetId = state.sheetIds[state.selectedSheet];
       if (!sheetId) return;
 
+      renderGameHealthBanner(state.selectedSheet);
+
       const isFortnite = state.selectedSheet.trim().toLowerCase() === "fortnite";
       const isCS2 = state.selectedSheet.trim().toLowerCase() === "counter-strike 2" || state.selectedSheet.trim().toLowerCase() === "cs2";
       document.querySelector("#col-char-mvp").textContent = isFortnite ? "" : (isCS2 ? "MVP" : "Character");
 
       unsubscribeLeaderboard = onValue(ref(db, `leaderboards/${sheetId}`), snap => {
         const data = snap.val();
+        if (data?.overwolfGameId) {
+          state.overwolfGameIds[state.selectedSheet] = Number(data.overwolfGameId);
+          renderGameHealthBanner(state.selectedSheet, Number(data.overwolfGameId));
+        }
         const rows = normalizeRowsFromBoard(data);
         state.players = rows.map(r => ({
           image: String(r[0] || "").trim(),
