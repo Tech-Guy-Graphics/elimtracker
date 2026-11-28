@@ -4,977 +4,1180 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101624">
-  <title>Leaderboard</title>
+  <title>Elimination Leaderboard</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--ink:#101624;--panel:#182239;--soft:#22304b;--line:#394865;--paper:#eef4ff;--muted:#a6b4cb;--lime:#0095ff;--green:#5bf28c;--danger:#ff795b;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
+    :root{color-scheme:dark;--ink:#101624;--panel:#182239;--soft:#22304b;--line:#394865;--paper:#eef4ff;--muted:#a6b4cb;--lime:#0095ff;--green:#0095ff;--blue:#0e2fcb;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
     *{box-sizing:border-box}
-    body{margin:0;background:var(--ink);background-image:radial-gradient(ellipse at 90% 0%,#0e2fcb44,transparent 40%),radial-gradient(ellipse at 10% 100%,#0095ff22,transparent 50%);color:var(--paper);font:14px var(--body);-webkit-font-smoothing:antialiased}
-    a,button,input,select,summary{font:inherit}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
-    .page{width:min(1180px,calc(100% - 32px));margin:auto;padding-bottom:64px}
-    .topbar{min-height:60px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}
-    .brand{display:flex;align-items:center;gap:12px;font:800 22px var(--display);letter-spacing:1px;text-transform:uppercase}
-    .brand img{width:34px;height:34px}
-    .account{position:relative;display:flex;align-items:center;gap:10px;min-height:44px}
-    .account-trigger{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 8px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--paper);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap}
+    body{min-width:320px;margin:0;background-color:var(--ink);background-image:radial-gradient(ellipse at 90% 0%,#0e2fcb55,transparent 35%),repeating-linear-gradient(135deg,transparent 0 34px,#ffffff03 34px 35px);color:var(--paper);font:14px var(--body)}
+    button,input,select{font:inherit}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+    .page{width:min(1120px,calc(100% - 32px));margin:auto}
+    [hidden]{display:none!important}
+
+    .topbar{min-height:62px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;gap:10px}
+    .brand,.account-profile{display:flex;align-items:center;gap:10px}.brand img{display:block;width:54px;height:54px;object-fit:contain}
+    .account-profile{position:relative;letter-spacing:0;text-transform:none;color:var(--paper);font-size:13px;font-weight:600}
+    .account-trigger{display:flex;align-items:center;gap:10px;padding:5px 8px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--paper);cursor:pointer;font-weight:600}
     .account-trigger:hover,.account-trigger[aria-expanded="true"]{border-color:var(--line);background:var(--panel)}
-    .account-trigger img,.profile-menu-identity img{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;object-fit:cover;background:var(--soft)}
+    .account-trigger img,.profile-menu-identity img{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;object-fit:cover}
+
+    .profile-menu{position:absolute;z-index:25;top:calc(100% + 8px);right:0;width:min(320px,calc(100vw - 28px));padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);box-shadow:0 16px 38px #0008}
     .profile-menu-identity{position:relative;display:flex;align-items:center;gap:11px;padding:14px 12px;border-bottom:1px solid var(--line);border-radius:3px;overflow:hidden;background-color:var(--soft);background-size:cover;background-position:center}
     .profile-menu-identity::before{content:"";position:absolute;inset:0;background:rgba(16,22,36,0.68);z-index:1}
     .profile-menu-identity img,.profile-menu-identity div{position:relative;z-index:2}
-    .profile-menu-identity img{width:42px;height:42px;flex:0 0 42px}
-    .profile-menu{position:absolute;z-index:20;top:calc(100% + 6px);right:0;width:min(320px,calc(100vw - 28px));padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);box-shadow:0 16px 38px #0008}
-    .profile-menu-name{display:block;overflow-wrap:anywhere;color:var(--paper);font-size:13px;font-weight:700}
-    .profile-menu-email{display:block;margin-top:3px;overflow-wrap:anywhere;color:#d7e3f8;font-size:11px}
+    .profile-menu-identity img{width:42px;height:42px}
+    .profile-menu-name{display:block;overflow-wrap:anywhere;color:var(--paper);font-size:13px;font-weight:700;text-shadow:0 1px 3px #000a}
+    .profile-menu-email{display:block;margin-top:3px;overflow-wrap:anywhere;color:#d7e3f8;font-size:11px;text-shadow:0 1px 3px #000a}
     .profile-menu-uid{display:grid;gap:6px;padding:13px 0;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
-    .profile-menu-uid code{overflow-wrap:anywhere;color:var(--paper);font:11px ui-monospace,Consolas,monospace}
-    .profile-menu-actions{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
-    .profile-menu-link,.profile-menu-signout{display:inline-flex;width:100%;min-height:36px;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700;text-decoration:none}
-    .profile-menu-link:hover,.profile-menu-signout:hover{border-color:var(--lime)}
-    .hero{padding:28px 0 22px}
-    h1{margin:0;font:900 clamp(44px,8vw,86px)/.92 var(--display);letter-spacing:-.5px;text-transform:uppercase}
-    .hero-copy{max-width:540px;margin:12px 0 0;color:var(--muted);line-height:1.5}
-    .panel{border:1px solid var(--line);background:var(--panel);border-radius:4px}
-    .access-card{max-width:460px;padding:24px}
-    .access-card h2{margin:0 0 8px;font:800 28px/1 var(--display);text-transform:uppercase}
-    .access-card p{margin:0 0 18px;color:var(--muted);line-height:1.5}
-    .access-button{display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:8px;padding:0 16px;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:13px;font-weight:700;text-decoration:none}
+    .profile-menu-uid code{overflow-wrap:anywhere;color:var(--paper);font:11px ui-monospace,Consolas,monospace;letter-spacing:0;text-transform:none}
+    .profile-menu .signout-button{width:100%}
+
+    .hero{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;padding:48px 0 32px;animation:arrive .4s ease-out both}
+    h1{margin:0;font:900 clamp(48px,9vw,92px)/.85 var(--display);text-transform:uppercase;color:#45a8ff;background:linear-gradient(110deg,#65d2ff 0%,#168cff 52%,#3648ed 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .hero-copy{max-width:460px;margin:14px 0 0;color:var(--muted);line-height:1.6}
+    .hero-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+
+    .refresh{display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700;text-decoration:none}
+    .refresh:hover{border-color:var(--lime);background:var(--soft)}
+    .refresh:disabled{cursor:wait;opacity:.65}
+
+    .stats-wrap{display:flex;align-items:stretch;gap:10px;margin-bottom:24px}
+    .session-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1;border:1px solid var(--line);background:var(--panel)}
+    .session-stat{padding:14px 16px;min-width:0}
+    .session-stat+.session-stat{border-left:1px solid var(--line)}
+    .session-stat-label{display:block;margin-bottom:5px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .session-stat-value{color:var(--lime);font:800 28px/1 var(--display)}
+    .reset-session-btn{padding:0 16px;flex-shrink:0}
+    .reset-session-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;display:none}
+
+    .board{border:1px solid var(--line);background:var(--panel);animation:arrive .56s .12s ease-out both;overflow:hidden}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+    .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+    .tabs{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:3px;background:var(--ink)}
+    .tab{min-height:30px;padding:0 10px;border:0;border-radius:2px;background:transparent;color:var(--muted);cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap}
+    .tab[aria-pressed=true]{background:var(--soft);color:var(--lime)}
+    .sheet-select{height:38px;max-width:190px;padding:0 28px 0 10px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:600}
+    .sheet-select:disabled{color:var(--muted)}
+    .pirate-toolbar-btn{height:38px;padding:0 12px;border:1px solid #f3c75e88;border-radius:3px;background:#f3c75e22;color:#f3c75e;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+    .pirate-toolbar-btn:hover{background:#f3c75e38;border-color:#f3c75e}
+
+    .search-wrap{position:relative;flex:1;min-width:150px;max-width:240px}
+    .search-icon{position:absolute;top:50%;left:10px;width:14px;height:14px;transform:translateY(-50%);fill:none;stroke:#a6b4cb;stroke-width:1.8;pointer-events:none;z-index:1}
+    .search{width:100%;height:38px;padding:0 10px 0 32px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);font-size:12px}
+    .search::placeholder{color:#858d81}
+
+    .columns,.entry{display:grid;grid-template-columns:56px minmax(0,1.6fr) minmax(0,1fr) 105px;align-items:center;column-gap:12px}
+    .columns{min-height:36px;padding:0 16px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+    .columns span:last-child{text-align:right}
+    .entry{min-height:74px;padding:10px 16px;border-top:1px solid var(--line);transition:background .13s}
+    .entry:hover{background:var(--soft)}
+    .entry[data-place="1"]{--medal:#e8bb49;--medal-wash:#e8bb4933}
+    .entry[data-place="2"]{--medal:#c4d0df;--medal-wash:#c4d0df2b}
+    .entry[data-place="3"]{--medal:#d58d5d;--medal-wash:#d58d5d30}
+    .entry[data-place]{background:linear-gradient(90deg,var(--medal-wash),transparent 78%);box-shadow:inset 3px 0 var(--medal)}
+    .entry[data-place]:hover{background:linear-gradient(90deg,var(--medal-wash),var(--medal-wash) 78%)}
+    .entry[data-place] .rank,.entry[data-place] .elims{color:var(--medal)}
+    .rank{color:var(--muted);font:800 24px var(--display)}
+    .entry:first-child .rank{color:var(--lime)}
+
+    .player{display:flex;min-width:0;align-items:center;gap:12px;width:100%}
+    .avatar{position:relative;display:grid;width:44px;height:44px;flex:0 0 44px;place-items:center;overflow:hidden;border:1px solid #4b5547;border-radius:3px;background:#343b31;color:var(--lime);font:800 18px var(--display);text-transform:uppercase}
+    .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    .copy{min-width:0;flex:1}
+    .name{overflow:hidden;font-size:14px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+    .name-line{display:flex;min-width:0;align-items:center;gap:7px}
+    .participation-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#5bf28c;box-shadow:0 0 7px #5bf28c,0 0 14px #28d96c99}
+    .participation-dot.inactive{background:#758198;box-shadow:none}
+    .character-col{overflow:hidden;color:#d7dbd1;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+    .character-sub{display:none;color:var(--muted);font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .elims{color:var(--lime);font:800 25px var(--display);text-align:right;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;column-gap:6px}
+    .elims small{display:none;color:var(--muted);font:600 10px var(--body)}
+
+    .empty{display:none;padding:48px 20px;color:var(--muted);text-align:center}
+    .empty strong{display:block;margin-bottom:5px;color:var(--paper);font:800 24px var(--display);text-transform:uppercase}
+    .error{display:none;margin:0 0 18px;padding:12px 14px;border:1px solid #ff795b70;border-radius:3px;background:#ff795b14;color:#ffb09d;line-height:1.5}
+    .footer{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:14px 2px 28px;color:var(--muted);font-size:11px}
+    .footer a{color:var(--muted);text-underline-offset:3px}.footer a:hover{color:var(--paper)}
+
+    .access-panel{margin-bottom:28px;padding:22px;border:1px solid var(--line);background:var(--panel)}
+    .access-panel h2{margin:0 0 10px;font:800 24px var(--display);text-transform:uppercase}
+    .access-message{margin:0 0 16px;color:var(--muted);line-height:1.55}
+    .access-button{display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:9px;padding:0 14px;border:1px solid var(--line);border-radius:3px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700}
     .access-button:hover{border-color:var(--lime)}
-    .access-button.primary{background:var(--lime);border-color:var(--lime);color:var(--ink)}
-    .access-button:disabled{opacity:.55;cursor:not-allowed}
-    .access-status{margin:12px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
-    .access-status[data-state="error"]{color:#ff9b85}
-    .access-details{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
-    .access-details code{display:block;margin-bottom:12px;padding:8px 10px;border:1px solid var(--line);background:var(--ink);color:var(--paper);font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-    .controls{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-    .tabs{display:flex;gap:3px;overflow-x:auto;padding-bottom:2px}
-    .tab{padding:9px 14px;border:1px solid transparent;border-bottom:0;border-radius:3px 3px 0 0;background:transparent;color:var(--muted);cursor:pointer;font-weight:700;white-space:nowrap}
-    .tab:hover{color:var(--paper)}
-    .tab[aria-selected="true"]{background:var(--panel);border-color:var(--line);color:var(--paper)}
-    .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-    .field{display:grid;gap:4px}
-    .field label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase}
-    .field input,.field select{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:2px;background:var(--panel);color:var(--paper)}
-    .field input::placeholder{color:var(--muted)}
-    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-radius:4px;background:var(--panel);margin-bottom:18px}
-    .stat{padding:14px 18px;border-top:1px solid var(--line)}
-    .stat:first-child{border-top:0}
-    .stat-label{display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase}
-    .stat-value{margin-top:4px;font:800 32px/1 var(--display);font-variant-numeric:tabular-nums}
-    .stat-value.win{color:var(--green)}
-    .stat-value.loss{color:var(--danger)}
-    .status{padding:14px 16px;color:var(--muted);font-size:13px}
-    .board{overflow:hidden}
-    .table-wrap{overflow-x:auto}
-    table{width:100%;border-collapse:collapse;min-width:640px}
-    th{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.9px;text-align:left;text-transform:uppercase;white-space:nowrap}
-    td{padding:11px 14px;border-bottom:1px solid #28354e;vertical-align:middle}
-    tbody tr:last-child td{border-bottom:0}
-    tbody tr{transition:background .15s}
-    tbody tr:hover{background:#ffffff07}
-    tbody tr.me{background:#0095ff14;box-shadow:inset 3px 0 var(--lime)}
-    .rank{width:64px;color:var(--muted);font:800 26px/1 var(--display);font-variant-numeric:tabular-nums}
-    tr[data-rank="1"] .rank,tr[data-rank="1"] .elims{color:#ffd559}
-    tr[data-rank="2"] .rank,tr[data-rank="2"] .elims{color:#dce5f2}
-    tr[data-rank="3"] .rank,tr[data-rank="3"] .elims{color:#ff9e6d}
-    .player{display:flex;align-items:center;gap:12px;min-width:0}
-    .avatar{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--lime);font:800 18px var(--display);text-transform:uppercase}
-    .avatar img{width:100%;height:100%;object-fit:cover}
-    .player-name{overflow:hidden;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-    .tag{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:2px;background:var(--lime);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;vertical-align:middle}
-    .presence{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap}
-    .presence i{width:8px;height:8px;border-radius:50%;background:#596884}
-    .presence.online{color:var(--green)}
-    .presence.online i{background:var(--green);box-shadow:0 0 8px var(--green)}
-    .elims{font:800 26px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
-    .character{max-width:220px;overflow:hidden;color:var(--muted);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
-    .challenge-btn{display:inline-flex;min-height:30px;align-items:center;justify-content:center;padding:0 11px;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap}
-    .challenge-btn:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
-    .challenge-btn:disabled{opacity:.45;cursor:not-allowed}
-    .player-trigger{display:inline;padding:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit;text-align:left}
-    .player-trigger:hover .player-name{color:var(--lime);text-decoration:underline;text-underline-offset:3px}
-    .board.no-character-column .character-col{display:none}
-    .board.no-character-column table{min-width:520px}
-    .challenge-toast{position:fixed;right:20px;bottom:20px;z-index:2147483647;max-width:min(380px,calc(100vw - 40px));padding:12px 15px;border:1px solid var(--line);border-left:3px solid var(--lime);border-radius:2px;background:var(--panel);color:var(--paper);box-shadow:0 14px 36px #0009;font-size:13px;line-height:1.45}
-    .challenge-toast[data-state="error"]{border-left-color:var(--danger)}
-    .challenge-toast[hidden]{display:none}
-    .challenge-dialog{width:min(450px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--paper);box-shadow:0 24px 64px #000b}
-    .challenge-dialog::backdrop{background:#060911b8}
-    .challenge-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
-    .challenge-dialog-head h2{margin:0;font:800 24px/1 var(--display);letter-spacing:.4px;text-transform:uppercase}
-    .challenge-close{display:grid;width:32px;height:32px;place-items:center;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:18px;line-height:1}
-    .challenge-close:hover{border-color:var(--lime)}
-    .challenge-dialog-body{display:grid;gap:14px;padding:18px}
-    .challenge-dialog-body label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
-    .challenge-dialog-body input,.challenge-dialog-body select{min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:var(--ink);color:var(--paper);font-size:13px}
-    .challenge-points-preview{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:2px;background:var(--ink)}
-    .challenge-points-label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
-    .challenge-points-value{color:var(--lime);font:800 22px/1 var(--display);font-variant-numeric:tabular-nums}
-    .challenge-dialog-error{margin:0;color:#ff9b85;font-size:12px;line-height:1.4}
-    .challenge-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
-    .challenge-submit{min-height:36px;padding:0 16px;border:1px solid var(--lime);border-radius:2px;background:var(--lime);color:var(--ink);cursor:pointer;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
-    .challenge-submit:disabled{opacity:.55;cursor:not-allowed}
-    .profile-card{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:2px;background:var(--ink)}
-    .profile-card-avatar{display:grid;width:54px;height:54px;flex:0 0 54px;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--lime);font:800 22px var(--display)}
-    .profile-card-avatar img{width:100%;height:100%;object-fit:cover}
-    .profile-card-name{font-size:16px;font-weight:800}
-    .profile-card-sub{margin-top:3px;color:var(--muted);font-size:12px}
-    .profile-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .profile-stat{padding:12px;border:1px solid var(--line);border-radius:2px;background:var(--ink)}
-    .profile-stat-label{display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
-    .profile-stat-value{display:block;margin-top:5px;color:var(--paper);font:800 26px/1 var(--display);font-variant-numeric:tabular-nums}
-    .challenges-section{margin-top:26px}
-    .challenges-header{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
-    .challenges-header h2{margin:0;font:800 28px/1 var(--display);letter-spacing:.4px;text-transform:uppercase}
-    .challenges-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-    .challenge-card{display:grid;gap:12px;padding:15px 16px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
-    .challenge-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-    .challenge-title{margin:0;font-size:15px;font-weight:800}
-    .challenge-meta{margin-top:4px;color:var(--muted);font-size:12px;line-height:1.4}
-    .challenge-badge{padding:3px 7px;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--paper);font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;white-space:nowrap}
-    .challenge-badge[data-status="completed"]{border-color:#5bf28c66;color:var(--green)}
-    .challenge-badge[data-status="failed"],.challenge-badge[data-status="denied"],.challenge-badge[data-status="expired"],.challenge-badge[data-status="abandoned"]{border-color:#ff795b66;color:#ff9b85}
-    .challenge-participants{display:grid;gap:8px}
-    .challenge-participant{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #2a3852;border-radius:2px;background:var(--ink);font-size:12px}
-    .challenge-participant-main{display:flex;align-items:center;gap:9px;min-width:0}
-    .challenge-avatar{display:grid;width:28px;height:28px;flex:0 0 28px;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--lime);font:800 12px var(--display)}
-    .challenge-avatar img{width:100%;height:100%;object-fit:cover}
-    .challenge-participant-name{overflow:hidden;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
-    .challenge-participant-sub{color:var(--muted);font-size:11px}
-    .challenge-participant-status{font-size:11px;font-weight:700;text-align:right;white-space:nowrap}
-    .challenge-participant-status[data-status="completed"]{color:var(--green)}
-    .challenge-participant-status[data-status="failed"],.challenge-participant-status[data-status="denied"],.challenge-participant-status[data-status="expired"],.challenge-participant-status[data-status="abandoned"]{color:#ff9b85}
-    .challenge-card-actions{display:flex;gap:8px;flex-wrap:wrap}
-    .challenge-action{min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:11px;font-weight:700}
-    .challenge-action:hover:not(:disabled){border-color:var(--lime)}
-    .challenge-action.primary{border-color:var(--lime);background:var(--lime);color:var(--ink)}
-    .challenge-action.danger{border-color:#ff795b66;color:#ff9b85}
-    .challenge-action:disabled{opacity:.5;cursor:not-allowed}
-    .form-section{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:2px;background:var(--ink)}
-    .form-section-title{margin:0;color:var(--paper);font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
-    .checkbox-row{display:flex!important;align-items:center;gap:8px;cursor:pointer;color:var(--paper)!important;font-size:12px!important;text-transform:none!important;letter-spacing:0!important}
-    .checkbox-row input[type="checkbox"]{width:16px;height:16px;min-height:16px;accent-color:var(--lime);cursor:pointer;margin:0}
-    [hidden]{display:none!important}
-    @media (min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}.stat{border-top:0;border-left:1px solid var(--line)}.stat:first-child{border-left:0}}
-    @media (max-width:600px){.page{width:calc(100% - 20px)}.account{gap:6px}.account-trigger{padding:5px 6px;font-size:12px}.account-trigger span{display:none}.profile-menu{right:-10px}.filters,.field,.filters input,.filters select{width:100%}th,td{padding:10px}.avatar{width:34px;height:34px;font-size:15px}}
+    .access-button.primary{border-color:var(--lime);background:var(--lime);color:var(--ink)}
+
+    .player-trigger{width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+    .player-trigger:hover .name{text-decoration:underline;text-decoration-color:var(--lime);text-underline-offset:3px}
+
+    .profile-identity{display:flex;align-items:center;gap:13px;margin:0 0 16px}
+    .profile-avatar{width:58px;height:58px;flex:0 0 58px;border:1px solid var(--line);border-radius:3px;object-fit:cover;background:var(--ink)}
+    .profile-loading{min-height:128px;display:flex;align-items:center;justify-content:center}
+
+    dialog{position:fixed;z-index:40;width:min(560px,calc(100% - 28px));max-height:min(86vh,780px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--paper);box-shadow:0 22px 70px #000c}
+    dialog::backdrop{background:#070b13c9;backdrop-filter:blur(4px)}
+    .dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+    .dialog-heading h2{margin:0;font:800 27px/1 var(--display);text-transform:uppercase}
+    .dialog-close{width:34px;height:34px;flex:0 0 34px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);cursor:pointer;font-size:18px}
+    .dialog-copy{margin:0 0 14px;color:var(--muted);line-height:1.55}
+
+    .challenge-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+    .challenge-form{display:grid;gap:14px}
+    .form-section{padding:12px 14px;border:1px solid var(--line);border-radius:3px;background:var(--ink);display:grid;gap:11px}
+    .form-section-title{font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--lime);margin:0}
+    .challenge-form label{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+    .challenge-form input[type="text"],.challenge-form input[type="number"],.challenge-form select{width:100%;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--paper);font-size:13px}
+    .challenge-form input:disabled{opacity:.45;cursor:not-allowed}
+    .checkbox-row{display:flex!important;align-items:center;gap:9px;cursor:pointer;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--paper)!important}
+    .checkbox-row input[type="checkbox"]{width:17px;height:17px;accent-color:var(--lime);margin:0}
+    .points-preview{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--lime);border-radius:3px;background:#0095ff18;font-weight:700}
+
+    .challenge-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+    .challenge-button{min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:3px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700}
+    .challenge-button:hover{border-color:var(--lime)}
+    .challenge-button.primary{border-color:var(--lime);background:var(--lime);color:var(--ink)}
+    .challenge-button.danger{border-color:#ff795b80;background:#ff795b20;color:#ff9c87}
+
+    .challenge-card{padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--ink);margin-bottom:12px;display:grid;gap:10px}
+    .challenge-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+    .challenge-card-title{margin:0;font-size:16px;font-weight:700;color:var(--lime)}
+    .challenge-card-meta{margin:3px 0 0;font-size:11px;color:var(--muted)}
+    .challenge-badges{display:flex;flex-wrap:wrap;gap:6px}
+    .challenge-badge{padding:3px 8px;border-radius:3px;border:1px solid var(--line);background:var(--panel);font-size:11px;font-weight:700;color:var(--paper)}
+    .challenge-badge.highlight{border-color:#0095ff77;background:#0095ff1c;color:#7cc8ff}
+    .challenge-players{display:grid;gap:8px}
+    .challenge-player-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:3px;background:var(--panel);border:1px solid #ffffff14}
+    .challenge-p-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:12px;overflow:hidden}
+    .challenge-p-avatar img{width:100%;height:100%;object-fit:cover}
+    .challenge-p-bar-track{height:6px;border-radius:999px;background:var(--ink);overflow:hidden;margin-top:5px}
+    .challenge-p-bar-fill{height:100%;background:var(--lime);transition:width .25s ease}
+    .challenge-p-bar-fill.completed{background:#3dd68c}
+    .challenge-p-bar-fill.failed{background:#ff795b}
+    .challenge-status-pill{padding:2px 7px;border-radius:3px;font-size:10px;font-weight:800;text-transform:uppercase;background:var(--soft);color:var(--muted)}
+    .challenge-status-pill.active,.challenge-status-pill.open{background:#0095ff28;color:#7cc8ff}
+    .challenge-status-pill.completed{background:#3dd68c26;color:#7df2b8}
+    .challenge-status-pill.failed,.challenge-status-pill.denied,.challenge-status-pill.abandoned,.challenge-status-pill.expired{background:#ff795b24;color:#ff9c87}
+    .challenge-status-pill.pending,.challenge-status-pill.waiting{background:#e8bb4926;color:#f5d06e}
+
+    .finished-dropdown{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+    .finished-dropdown-btn{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700}
+    .finished-dropdown-btn:hover{border-color:var(--lime)}
+
+    .challenge-toast{position:fixed;z-index:2147483647;right:18px;bottom:18px;width:min(360px,calc(100vw - 32px));padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:3px;background:var(--panel);box-shadow:0 14px 38px #000d;color:var(--paper);line-height:1.45;pointer-events:auto}
+    .badge-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--lime);color:var(--ink);font-size:10px;font-weight:800}
+
+    @keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    @media (max-width: 680px) {
+      .hero{grid-template-columns:1fr;padding:32px 0 24px}
+      .columns,.entry{grid-template-columns:40px minmax(0,1fr) 76px;column-gap:8px;padding-left:12px;padding-right:12px}
+      .columns #col-char-mvp,.character-col{display:none}
+      .character-sub{display:block}
+      .avatar{width:38px;height:38px;flex-basis:38px}
+      .rank{font-size:20px}
+      .elims{font-size:21px}
+      .session-stat{padding:10px 10px}
+      .session-stat-label{font-size:9px}
+      .session-stat-value{font-size:22px}
+      .reset-session-btn{width:44px;padding:0;justify-content:center}
+      .reset-session-btn .btn-label{display:none}
+      .reset-session-btn svg{display:block}
+      .search-wrap{max-width:100%;flex-basis:100%}
+    }
   </style>
 </head>
 <body>
   <div class="page">
     <header class="topbar">
-      <div class="brand"><img src="icon.png" alt=""><span>Leaderboard</span></div>
-      <div class="account" id="account" hidden>
+      <div class="brand"><img src="icon.png" alt=""></div>
+      <div class="account-profile" id="account-profile" hidden>
+        <a class="refresh" id="admin-link" href="admin.html" style="min-height:34px;padding:0 11px;font-size:11px;text-decoration:none" hidden>Admin Panel</a>
         <button class="account-trigger" id="account-trigger" type="button" aria-haspopup="true" aria-expanded="false">
           <span id="account-greeting"></span>
-          <img id="account-photo" alt="" referrerpolicy="no-referrer" hidden>
+          <img id="account-photo" alt="" hidden>
         </button>
-        <div class="profile-menu" id="account-menu" role="menu" aria-labelledby="account-trigger" hidden>
+        <div class="profile-menu" id="account-menu" role="menu" hidden>
           <div class="profile-menu-identity" id="profile-menu-identity">
-            <img id="menu-photo" alt="" referrerpolicy="no-referrer" hidden>
+            <img id="menu-photo" alt="" hidden>
             <div><span class="profile-menu-name" id="menu-name"></span><span class="profile-menu-email" id="menu-email"></span></div>
           </div>
           <div class="profile-menu-uid"><span>User ID / Discord ID</span><code id="menu-uid"></code></div>
-          <div class="profile-menu-actions">
-            <a class="profile-menu-link" id="pirate-hunt-link" href="fortnitehunt.html">Pirate Hunt</a>
-            <a class="profile-menu-link" id="admin-page-link" href="admin.html" hidden>Data Control</a>
-            <button class="profile-menu-signout" id="signout" type="button">Sign out</button>
-          </div>
+          <button class="access-button signout-button" type="button" role="menuitem">Sign out</button>
         </div>
       </div>
     </header>
-    <section class="hero">
-      <h1>Leaderboard</h1>
-      <p class="hero-copy">Live player standings, online status, and session results across every tracked game.</p>
-    </section>
-    <section class="panel access-card" id="access-card" aria-labelledby="access-title" hidden>
-      <h2 id="access-title">Sign in to view</h2>
-      <p id="access-description">Sign in with your approved Google or Discord account to view the leaderboard.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="access-button primary" id="google-signin" type="button"><img src="google.svg" alt="" width="18" height="18"><span>Continue with Google</span></button>
-        <button class="access-button primary" id="discord-signin" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><img src="discord.svg" alt="" width="18" height="18"><span>Continue with Discord</span></button>
-      </div>
-      <p class="access-status" id="access-status" role="status" aria-live="polite" hidden></p>
-      <div class="access-details" id="access-details" hidden>
-        <code id="access-uid"></code>
-        <button class="access-button" id="access-signout" type="button">Sign out</button>
-      </div>
-    </section>
-    <main id="leaderboard-app" hidden>
-      <div class="controls">
-        <div class="tabs" id="tabs" role="tablist" aria-label="Games"></div>
-        <div class="filters">
-          <div class="field"><label for="search">Player</label><input id="search" type="search" placeholder="Search player"></div>
-          <div class="field"><label for="status-filter">Status</label><select id="status-filter"><option value="all">All players</option><option value="online">Online only</option></select></div>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title">Elimination<br>Leaderboard</h1>
+          <p class="hero-copy">Earn elims, complete challenges, and get to the top!</p>
         </div>
-      </div>
-      <section class="stats" aria-label="Session summary">
-        <div class="stat"><span class="stat-label">Session Elims</span><span class="stat-value" id="session-elims">0</span></div>
-        <div class="stat"><span class="stat-label">Session Wins</span><span class="stat-value win" id="session-wins">0</span></div>
-        <div class="stat"><span class="stat-label">Session Losses</span><span class="stat-value loss" id="session-losses">0</span></div>
-        <div class="stat"><span class="stat-label">Tracked Players</span><span class="stat-value" id="player-count">0</span></div>
-      </section>
-      <section class="panel board" id="board">
-        <p class="status" id="status" role="status" aria-live="polite">Loading leaderboard…</p>
-        <div class="table-wrap" id="table-wrap" hidden>
-          <table>
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Player</th>
-                <th>Status</th>
-                <th>Elims</th>
-                <th class="character-col" id="character-col-head">Character</th>
-                <th>Challenge</th>
-              </tr>
-            </thead>
-            <tbody id="rows"></tbody>
-          </table>
+        <div class="hero-actions" id="hero-actions" hidden>
+          <button class="refresh" id="challenge-center" type="button" hidden>Challenges <span class="badge-count" id="challenge-badge" hidden>0</span></button>
         </div>
       </section>
-      <section class="challenges-section" id="challenges-section" aria-labelledby="challenges-heading">
-        <div class="challenges-header">
-          <div><h2 id="challenges-heading">Challenges</h2></div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="challenge-meta" id="challenge-points-balance" style="margin:0;font-weight:700;color:var(--lime)">0 pts</span>
-            <button class="access-button primary" id="create-group-challenge" type="button">Group Challenge</button>
-            <button class="access-button" id="create-individual-challenge" type="button">Individual Challenge</button>
+
+      <section class="access-panel" id="access-panel" aria-labelledby="access-heading">
+        <div id="login-state">
+          <h2 id="access-heading">Sign in</h2>
+          <p class="access-message" id="access-message" hidden></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="access-button primary" id="google-signin" type="button"><span>Continue with Google</span></button>
+            <button class="access-button primary" id="discord-signin" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><span>Continue with Discord</span></button>
           </div>
         </div>
-        <div class="challenges-list" id="challenges-list">
-          <p class="status" id="challenges-status" role="status" aria-live="polite">Loading challenges…</p>
+        <div class="access-denied" id="denied-state" hidden>
+          <h2>Access denied</h2>
+          <p>Please contact TGG for help.</p>
+          <button class="access-button signout-button" type="button">Sign out</button>
         </div>
       </section>
+
+      <div class="member-content" id="member-content" hidden>
+        <p class="error" id="error" role="alert"></p>
+        <div class="stats-wrap">
+          <section class="session-stats" aria-label="Session statistics" aria-live="polite">
+            <div class="session-stat"><span class="session-stat-label">Session Eliminations</span><strong class="session-stat-value" id="session-eliminations">--</strong></div>
+            <div class="session-stat"><span class="session-stat-label">Session Wins</span><strong class="session-stat-value" id="session-wins">--</strong></div>
+            <div class="session-stat"><span class="session-stat-label">Session Losses</span><strong class="session-stat-value" id="session-losses">--</strong></div>
+          </section>
+          <button class="refresh reset-session-btn" id="admin-reset-session" type="button" title="Reset Session Counts" hidden>
+            <span class="btn-label">Reset Session</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+
+        <section class="board" aria-label="Leaderboard standings">
+          <div class="toolbar">
+            <div class="controls">
+              <select class="sheet-select" id="sheet-select" aria-label="Choose leaderboard sheet" disabled><option>Loading sheets...</option></select>
+              <a class="pirate-toolbar-btn" id="pirate-hunt-link" href="pirate-token-hunt.html" hidden>Pirate Hunt</a>
+              <div class="tabs" role="group" aria-label="Filter players">
+                <button class="tab" type="button" data-filter="all" aria-pressed="true">All Players</button>
+                <button class="tab" type="button" data-filter="active" aria-pressed="false">Online Now</button>
+              </div>
+              <label class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"/><path d="m13 13 4 4"/></svg>
+                <input class="search" id="search" type="search" placeholder="Find a player" aria-label="Find a player">
+              </label>
+            </div>
+          </div>
+          <div class="columns" aria-hidden="true"><span id="col-place">Place</span><span>Player</span><span id="col-char-mvp">Character</span><span>Eliminations</span></div>
+          <div id="leaderboard" aria-live="polite"></div>
+          <div class="empty" id="empty"><strong>No players found</strong><span>Try another name or change the filter.</span></div>
+        </section>
+
+        <footer class="footer">
+          <a href="privacy.html">Privacy Policy</a>
+          <span>Powered by Tech Guy Graphics</span>
+        </footer>
+      </div>
     </main>
   </div>
 
-  <dialog class="challenge-dialog" id="challenge-dialog" aria-labelledby="challenge-dialog-title">
-    <form class="challenge-dialog-body" id="challenge-form">
-      <div class="challenge-dialog-head" style="margin:-18px -18px 0;padding:15px 18px">
-        <h2 id="challenge-dialog-title">Create Challenge</h2>
-        <button class="challenge-close" id="challenge-dialog-close" type="button" aria-label="Close dialog">×</button>
+  <!-- Game Switch Popup Dialog -->
+  <dialog id="game-switch-dialog">
+    <div class="dialog-heading"><h2>Active Game Changed</h2><button class="dialog-close" type="button" data-close-dialog>×</button></div>
+    <p class="dialog-copy" id="game-switch-copy">The active game has changed. Would you like to switch the leaderboard display?</p>
+    <div class="challenge-actions">
+      <button class="challenge-button primary" id="confirm-game-switch" type="button">Switch Game</button>
+      <button class="challenge-button" type="button" data-close-dialog>Stay on Current</button>
+    </div>
+  </dialog>
+
+  <!-- Incoming Challenge Center-Screen Popup -->
+  <dialog id="incoming-challenge-dialog">
+    <div class="dialog-heading"><h2 id="incoming-title">Incoming Challenge!</h2><button class="dialog-close" type="button" data-close-dialog>×</button></div>
+    <p class="dialog-copy" id="incoming-desc"></p>
+    <div style="padding:12px;background:var(--ink);border:1px solid var(--line);border-radius:3px;margin-bottom:14px;font-size:13px" id="incoming-details"></div>
+    <div class="challenge-actions">
+      <button class="challenge-button primary" id="incoming-accept-btn" type="button">Accept Challenge</button>
+      <button class="challenge-button danger" id="incoming-deny-btn" type="button">Deny</button>
+    </div>
+  </dialog>
+
+  <!-- Player Profile Modal -->
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <div class="dialog-heading"><h2 id="profile-title">Player Profile</h2><button class="dialog-close" type="button" data-close-dialog>×</button></div>
+    <div class="profile-identity"><img class="profile-avatar" id="profile-avatar" alt=""><p class="dialog-copy" id="profile-name">Loading profile…</p></div>
+    <div class="login-loading profile-loading" id="profile-loading" role="status"><span>Loading player stats…</span></div>
+    <div class="profile-summary" id="profile-summary" hidden>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div style="padding:12px;background:var(--ink);border:1px solid var(--line)"><span>Overall Eliminations</span><br><strong id="profile-eliminations" style="font:800 26px var(--display);color:var(--lime)">--</strong></div>
+        <div style="padding:12px;background:var(--ink);border:1px solid var(--line)"><span>Challenge Points</span><br><strong id="profile-points" style="font:800 26px var(--display);color:var(--lime)">--</strong></div>
       </div>
+    </div>
+    <div class="challenge-actions profile-actions" id="profile-actions" hidden>
+      <button class="challenge-button primary" id="profile-challenge" type="button">Challenge</button>
+      <button class="challenge-button primary" id="profile-1v1" type="button">1v1</button>
+    </div>
+    <div class="challenge-actions"><button class="challenge-button" type="button" data-close-dialog>Close</button></div>
+  </dialog>
+
+  <!-- Create Challenge Modal -->
+  <dialog id="challenge-dialog" class="challenge-dialog" aria-labelledby="challenge-title">
+    <div class="dialog-heading"><h2 id="challenge-title">Create Challenge</h2><button class="dialog-close" type="button" data-close-dialog>×</button></div>
+    <p class="dialog-copy" id="challenge-target"></p>
+    <form class="challenge-form" id="challenge-form">
+      <label id="target-user-section" hidden>
+        Select player to challenge
+        <select id="challenge-target-select"></select>
+      </label>
+
+      <label>Challenge title<input id="challenge-name" name="title" type="text" maxlength="60" required placeholder="Most eliminations wins"></label>
+
       <div class="form-section">
-        <p class="form-section-title">1. Challenge & Goal</p>
-        <label>Challenge Title <input id="challenge-title" name="title" type="text" maxlength="60" required placeholder="e.g. Fast 15 Elims"></label>
-        <label>Eliminations Goal <input id="challenge-eliminations" name="eliminations" type="number" inputmode="numeric" min="1" max="1000" step="1" required value="10"></label>
-        <label>Time Limit (Minutes) <input id="challenge-time-limit" name="timeLimitMinutes" type="number" inputmode="numeric" min="1" max="1440" step="1" required value="30"></label>
-        <label class="checkbox-row"><input id="challenge-no-time-limit" type="checkbox"><span>No time limit (lower point reward)</span></label>
-        <label class="checkbox-row"><input id="challenge-require-match-end" type="checkbox"><span>Must complete before match ends (high points; less than 15m speed bonus)</span></label>
-        <label id="challenge-max-deaths-label">Max Deaths Allowed <input id="challenge-max-deaths" name="maxDeaths" type="number" inputmode="numeric" min="0" max="999" step="1" placeholder="Optional (e.g. 0 for no-death bonus)"></label>
-        <label id="challenge-character-label" hidden>Character / Hero / Agent Requirement <input id="challenge-character" name="characterRequirement" type="text" maxlength="60" placeholder="Optional (e.g. Jett, Luna Snow, Ana)"></label>
-        <div id="challenge-wager-wrap" hidden><label>Points Wager (1v1 Duel) <input id="challenge-wager" name="wagerPoints" type="number" inputmode="numeric" min="0" max="100000" step="1" value="0"></label></div>
-      </div>
-
-      <div class="form-section" id="game-specific-params-section">
-        <p class="form-section-title">2. Rocket League & Rainbow Six Siege Parameters</p>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-          <label>Assists <input id="challenge-assists" name="assists" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="0"></label>
-          <label>Saves <input id="challenge-saves" name="saves" type="number" inputmode="numeric" min="0" max="500" step="1" placeholder="0"></label>
-          <label>Shots on Goal <input id="challenge-shots" name="shots" type="number" inputmode="numeric" min="0" max="1000" step="1" placeholder="0"></label>
-        </div>
-        <label>Weapon Type (Siege)
-          <select id="challenge-weapon-type" name="weaponType">
-            <option value="">Any Weapon</option>
-            <option value="assault_rifle">Assault Rifle</option>
-            <option value="submachine_gun">Submachine Gun</option>
-            <option value="shotgun">Shotgun</option>
-            <option value="marksman_rifle">Marksman Rifle</option>
-            <option value="light_machine_gun">Light Machine Gun</option>
-            <option value="sniper_rifle">Sniper Rifle</option>
-            <option value="handgun">Handgun</option>
-            <option value="machine_pistol">Machine Pistol</option>
-            <option value="hand_cannon">Hand Cannon</option>
-            <option value="ballistic_shield">Ballistic Shield</option>
-          </select>
+        <p class="form-section-title">1. Eliminations & Deaths</p>
+        <label>Eliminations required
+          <input id="challenge-eliminations" name="eliminations" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="1000" step="1" value="10" required>
         </label>
-        <label>Max Rounds (Siege) <input id="challenge-max-rounds" name="maxRounds" type="number" inputmode="numeric" min="1" max="50" step="1" placeholder="Optional round limit"></label>
-        <label class="checkbox-row"><input id="challenge-headshot" type="checkbox"><span>Headshot eliminations (Siege bonus points)</span></label>
+        <label>Max deaths allowed (optional)
+          <input id="challenge-max-deaths" name="maxDeaths" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" step="1" placeholder="Leave blank for unlimited">
+        </label>
       </div>
 
-      <div class="challenge-points-preview">
-        <span class="challenge-points-label">Calculated Challenge Reward</span>
-        <span class="challenge-points-value" id="challenge-points-preview">+0 pts</span>
+      <!-- Character requirement ONLY appears for Individual challenges -->
+      <div class="form-section" id="character-requirement-section" hidden>
+        <p class="form-section-title">2. Character Requirement (Individual Only)</p>
+        <label>Required character / hero name (optional)
+          <input id="challenge-character" name="characterRequirement" type="text" maxlength="40" placeholder="e.g. Tracer">
+        </label>
       </div>
-      <p class="challenge-dialog-error" id="challenge-dialog-error" role="alert" hidden></p>
-      <div class="challenge-dialog-actions">
-        <button class="challenge-action" id="challenge-dialog-cancel" type="button">Cancel</button>
-        <button class="challenge-submit" id="challenge-dialog-submit" type="submit">Send Challenge</button>
+
+      <div class="form-section">
+        <p class="form-section-title">3. Time & Match Constraints</p>
+        <label id="time-limit-field">Time limit in minutes
+          <input id="challenge-time" name="timeLimitMinutes" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="1440" step="1" value="30" required>
+        </label>
+        <label class="checkbox-row">
+          <input id="challenge-no-time" type="checkbox">
+          <span>No time limit</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="challenge-require-end" type="checkbox">
+          <span>Must complete before match ends</span>
+        </label>
+      </div>
+
+      <div class="points-preview">
+        <span>Estimated Challenge Reward</span>
+        <strong id="challenge-points-preview" style="color:var(--lime);font:800 22px var(--display)">20 PTS</strong>
+      </div>
+
+      <div class="challenge-actions">
+        <button class="challenge-button primary" type="submit" id="send-challenge">Send Challenge</button>
+        <button class="challenge-button" type="button" data-close-dialog>Cancel</button>
       </div>
     </form>
   </dialog>
 
-  <dialog class="challenge-dialog" id="profile-dialog" aria-labelledby="profile-dialog-title">
-    <div class="challenge-dialog-body">
-      <div class="challenge-dialog-head" style="margin:-18px -18px 0;padding:15px 18px">
-        <h2 id="profile-dialog-title">Player Profile</h2>
-        <button class="challenge-close" id="profile-dialog-close" type="button" aria-label="Close profile dialog">×</button>
-      </div>
-      <div id="profile-dialog-content"></div>
-      <div class="challenge-dialog-actions"><button class="challenge-action" id="profile-dialog-done" type="button">Close</button></div>
+  <!-- Challenges Center Modal -->
+  <dialog id="challenge-center-dialog" class="challenge-dialog">
+    <div class="dialog-heading">
+      <h2>Challenges</h2>
+      <button class="dialog-close" type="button" data-close-dialog>×</button>
+    </div>
+
+    <div class="challenge-toolbar">
+      <button class="challenge-button primary" id="center-group-challenge-btn" type="button">+ Group Challenge</button>
+      <button class="challenge-button" id="center-individual-challenge-btn" type="button">+ Individual Challenge</button>
+      <button class="challenge-button" id="center-1v1-challenge-btn" type="button">+ 1v1 Challenge</button>
+    </div>
+
+    <div id="challenge-center-list"></div>
+
+    <div class="finished-dropdown" id="finished-challenges-wrap" hidden>
+      <button class="finished-dropdown-btn" id="finished-challenges-toggle" type="button" aria-expanded="false">
+        <span id="finished-challenges-label">Finished Challenges (0)</span>
+        <span id="finished-challenges-arrow">▼</span>
+      </button>
+      <div id="finished-challenges-list" style="margin-top:12px" hidden></div>
     </div>
   </dialog>
 
-  <div class="challenge-toast" id="challenge-toast" role="status" aria-live="polite" hidden></div>
+  <div class="challenge-toast" id="challenge-toast" hidden><strong id="toast-title"></strong> <span id="toast-message"></span></div>
 
   <script type="module">
     import {
       auth, db, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, signOut,
-      ref, set, onValue, onDisconnect, startDiscordOAuth, extractDiscordTokenFromUrl,
-      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, normalizeRowsFromBoard,
-      runFirebaseChallengeAction, startChallengeTracker, calculateChallengePoints
+      onDisconnect, onValue, ref, set, get, update,
+      startDiscordOAuth, extractDiscordTokenFromUrl, calculateChallengePoints,
+      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, getAllUsers,
+      getGameCatalog, normalizeRowsFromBoard, runFirebaseChallengeAction, startChallengeTracker
     } from "./firebase-bridge.js";
 
-    const tabs = document.querySelector("#tabs"), rows = document.querySelector("#rows"), status = document.querySelector("#status"), tableWrap = document.querySelector("#table-wrap"), board = document.querySelector("#board"), search = document.querySelector("#search"), statusFilter = document.querySelector("#status-filter"), account = document.querySelector("#account"), accountTrigger = document.querySelector("#account-trigger"), accountMenu = document.querySelector("#account-menu"), accountGreeting = document.querySelector("#account-greeting"), accountPhoto = document.querySelector("#account-photo"), menuPhoto = document.querySelector("#menu-photo"), menuName = document.querySelector("#menu-name"), menuEmail = document.querySelector("#menu-email"), menuUid = document.querySelector("#menu-uid"), adminPageLink = document.querySelector("#admin-page-link"), pirateHuntLink = document.querySelector("#pirate-hunt-link"), signout = document.querySelector("#signout"), accessCard = document.querySelector("#access-card"), accessTitle = document.querySelector("#access-title"), accessDescription = document.querySelector("#access-description"), googleSignin = document.querySelector("#google-signin"), discordSignin = document.querySelector("#discord-signin"), accessStatus = document.querySelector("#access-status"), accessDetails = document.querySelector("#access-details"), accessUid = document.querySelector("#access-uid"), accessSignout = document.querySelector("#access-signout"), leaderboardApp = document.querySelector("#leaderboard-app"), challengesList = document.querySelector("#challenges-list"), challengePointsBalance = document.querySelector("#challenge-points-balance"), createGroupChallengeBtn = document.querySelector("#create-group-challenge"), createIndividualChallengeBtn = document.querySelector("#create-individual-challenge"), challengeDialog = document.querySelector("#challenge-dialog"), challengeForm = document.querySelector("#challenge-form"), challengeDialogTitle = document.querySelector("#challenge-dialog-title"), challengeTitleInput = document.querySelector("#challenge-title"), challengeEliminationsInput = document.querySelector("#challenge-eliminations"), challengeTimeLimitInput = document.querySelector("#challenge-time-limit"), challengeNoTimeLimitInput = document.querySelector("#challenge-no-time-limit"), challengeRequireMatchEndInput = document.querySelector("#challenge-require-match-end"), challengeMaxDeathsLabel = document.querySelector("#challenge-max-deaths-label"), challengeMaxDeathsInput = document.querySelector("#challenge-max-deaths"), challengeCharacterLabel = document.querySelector("#challenge-character-label"), challengeCharacterInput = document.querySelector("#challenge-character"), challengeWagerWrap = document.querySelector("#challenge-wager-wrap"), challengeWagerInput = document.querySelector("#challenge-wager"), challengeAssistsInput = document.querySelector("#challenge-assists"), challengeSavesInput = document.querySelector("#challenge-saves"), challengeShotsInput = document.querySelector("#challenge-shots"), challengeWeaponTypeSelect = document.querySelector("#challenge-weapon-type"), challengeMaxRoundsInput = document.querySelector("#challenge-max-rounds"), challengeHeadshotInput = document.querySelector("#challenge-headshot"), challengePointsPreview = document.querySelector("#challenge-points-preview"), challengeDialogError = document.querySelector("#challenge-dialog-error"), challengeDialogSubmit = document.querySelector("#challenge-dialog-submit"), profileDialog = document.querySelector("#profile-dialog"), profileDialogTitle = document.querySelector("#profile-dialog-title"), profileDialogContent = document.querySelector("#profile-dialog-content"), challengeToast = document.querySelector("#challenge-toast");
+    const state = {
+      players: [], filter: "all", query: "", authorized: false, isAdmin: false,
+      user: null, userRecord: null, actorId: "", gameAccounts: {}, challengePoints: 0,
+      sheetNames: [], sheetIds: {}, selectedSheet: "", activeGameTitle: "", challenges: {}, profileTarget: null,
+      challengeMode: "individual", promptedChallenges: new Set(), incomingChallengeId: null
+    };
 
-    if (pirateHuntLink) {
-      pirateHuntLink.href = "fortnitehunt.html";
+    const esc = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;") // or &apos;
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+    const list = document.querySelector("#leaderboard"), empty = document.querySelector("#empty"), errorBox = document.querySelector("#error");
+    const heroActions = document.querySelector("#hero-actions");
+    const challengeCenterButton = document.querySelector("#challenge-center");
+    const adminResetSessionBtn = document.querySelector("#admin-reset-session");
+    const pirateHuntLink = document.querySelector("#pirate-hunt-link");
+    const adminLink = document.querySelector("#admin-link");
+    const accountProfile = document.querySelector("#account-profile"), accountTrigger = document.querySelector("#account-trigger"), accountMenu = document.querySelector("#account-menu");
+
+    let unsubscribeLeaderboard = null, unsubscribeSession = null, unsubscribePresence = null, unsubscribeChallenges = null, presenceHeartbeat = null;
+
+    function number(value) { const parsed = Number.parseInt(String(value ?? "").replace(/,/g, ""), 10); return Number.isFinite(parsed) ? parsed : 0; }
+
+    function formatCreatedDateTime(ts) {
+      if (!ts) return "Unknown time";
+      return new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      }).format(new Date(Number(ts)));
     }
 
-    const esc = (v) => String(v ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/"/g, "&quot;")
-  .replace(/'/g, "&#39;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;");
-  
-    const num = (v) => { const n = Number.parseInt(String(v ?? "").replace(/,/g, ""), 10); return Number.isFinite(n) ? n : 0; };
-    const isOnline = (v) => v === true || String(v ?? "").trim().toLowerCase() === "true";
+    function enforceDigitsOnly(inputEl) {
+      inputEl.addEventListener("input", () => {
+        inputEl.value = inputEl.value.replace(/[^0-9]/g, "");
+        updatePointsPreview();
+      });
+    }
+    enforceDigitsOnly(document.querySelector("#challenge-eliminations"));
+    enforceDigitsOnly(document.querySelector("#challenge-max-deaths"));
+    enforceDigitsOnly(document.querySelector("#challenge-time"));
 
-    let currentUser = null, currentUserRecord = null, boards = [], selectedId = "", session = {}, challengesMap = {}, allUsersMap = {}, activeChallengeForm = null, toastTimer = null, dataListenersAttached = false;
+    const timeInput = document.querySelector("#challenge-time");
+    const noTimeCheckbox = document.querySelector("#challenge-no-time");
+    const matchEndCheckbox = document.querySelector("#challenge-require-end");
+
+    function syncTimeConstraintControls() {
+      if (matchEndCheckbox.checked) {
+        noTimeCheckbox.checked = false;
+        noTimeCheckbox.disabled = true;
+        timeInput.disabled = true;
+        timeInput.required = false;
+      } else {
+        noTimeCheckbox.disabled = false;
+        timeInput.disabled = noTimeCheckbox.checked;
+        timeInput.required = !noTimeCheckbox.checked;
+      }
+      updatePointsPreview();
+    }
+
+    noTimeCheckbox.addEventListener("change", syncTimeConstraintControls);
+    matchEndCheckbox.addEventListener("change", syncTimeConstraintControls);
+    document.querySelector("#challenge-character").addEventListener("input", updatePointsPreview);
 
     function updatePointsPreview() {
-      const noTime = challengeNoTimeLimitInput.checked;
-      const matchEnd = challengeRequireMatchEndInput.checked;
+      const charReq = state.challengeMode === "individual"
+        ? document.querySelector("#challenge-character").value
+        : "";
       const pts = calculateChallengePoints({
-        eliminations: challengeEliminationsInput.value,
-        timeLimitMinutes: challengeTimeLimitInput.value,
-        noTimeLimit: noTime,
-        requireMatchEnd: matchEnd,
-        maxDeaths: challengeMaxDeathsInput.value,
-        characterRequirement: activeChallengeForm?.mode === "individual" ? challengeCharacterInput.value : "",
-        assists: challengeAssistsInput.value,
-        saves: challengeSavesInput.value,
-        shots: challengeShotsInput.value,
-        weaponType: challengeWeaponTypeSelect.value,
-        headshot: challengeHeadshotInput.checked,
-        maxRounds: challengeMaxRoundsInput.value
+        eliminations: document.querySelector("#challenge-eliminations").value,
+        timeLimitMinutes: timeInput.value,
+        noTimeLimit: noTimeCheckbox.checked,
+        requireMatchEnd: matchEndCheckbox.checked,
+        maxDeaths: document.querySelector("#challenge-max-deaths").value,
+        characterRequirement: charReq
       });
-      challengePointsPreview.textContent = `+${pts.toLocaleString()} pts`;
+      document.querySelector("#challenge-points-preview").textContent = `${pts.toLocaleString()} PTS`;
     }
 
-    function showToast(message, isError = false) {
-      if (!challengeToast) return;
-      window.clearTimeout(toastTimer);
-      challengeToast.textContent = message;
-      challengeToast.dataset.state = isError ? "error" : "info";
-      challengeToast.hidden = false;
-      toastTimer = window.setTimeout(() => { challengeToast.hidden = true; }, 4500);
-    }
+    function updateSessionStats(data) {
+      const stats = [document.querySelector("#session-eliminations"), document.querySelector("#session-wins"), document.querySelector("#session-losses")];
+      if (!data) { stats.forEach(el => el.textContent = "--"); return; }
+      stats[0].textContent = number(data.eliminations).toLocaleString();
+      stats[1].textContent = number(data.wins).toLocaleString();
+      stats[2].textContent = number(data.losses).toLocaleString();
 
-    function setAccessStatus(message, state = "") {
-      if (!accessStatus) return;
-      accessStatus.textContent = message;
-      if (state) accessStatus.dataset.state = state;
-      else delete accessStatus.dataset.state;
-      accessStatus.hidden = !message;
-    }
-
-    function setMenuOpen(open) {
-      if (!accountMenu || !accountTrigger) return;
-      accountMenu.hidden = !open;
-      accountTrigger.setAttribute("aria-expanded", String(open));
-    }
-
-    function currentGameTitle() {
-      return boards.find(b => b.id === selectedId)?.name || session.gameTitle || "";
-    }
-
-    function currentGameUsername() {
-      const title = currentGameTitle().trim().toLowerCase();
-      const accounts = currentUserRecord?.gameAccounts || {};
-      const matched = Object.entries(accounts).find(([g]) => g.trim().toLowerCase() === title);
-      return matched ? String(matched[1] || "").trim() : "";
-    }
-
-    function isPlayerRowMe(playerName, gameUsername) {
-      const meGameUser = currentGameUsername().toLowerCase();
-      if (meGameUser && String(gameUsername || "").trim().toLowerCase() === meGameUser) return true;
-      const meName = String(currentUserRecord?.leaderboardName || "").trim().toLowerCase();
-      return Boolean(meName && String(playerName || "").trim().toLowerCase() === meName);
-    }
-
-    function findUserByPlayer(playerName, gameUsername) {
-      const targetGame = currentGameTitle().trim().toLowerCase();
-      const targetGameUser = String(gameUsername || "").trim().toLowerCase();
-      const targetName = String(playerName || "").trim().toLowerCase();
-      return Object.values(allUsersMap).find(u => {
-        if (!u || typeof u !== "object") return false;
-        const accs = u.gameAccounts || {};
-        if (targetGameUser && Object.entries(accs).some(([g, un]) => g.trim().toLowerCase() === targetGame && String(un || "").trim().toLowerCase() === targetGameUser)) {
-          return true;
-        }
-        return Boolean(targetName && String(u.leaderboardName || "").trim().toLowerCase() === targetName);
-      }) || null;
-    }
-
-    function setSignedOutUi(message = "", isError = false, showSignout = false) {
-      currentUserRecord = null;
-      leaderboardApp.hidden = true;
-      account.hidden = true;
-      setMenuOpen(false);
-      accessCard.hidden = false;
-      accessTitle.textContent = "Sign in to view";
-      accessDescription.textContent = "Sign in with your approved Google or Discord account to view the leaderboard.";
-      googleSignin.hidden = false;
-      googleSignin.disabled = false;
-      discordSignin.hidden = false;
-      discordSignin.disabled = false;
-      setAccessStatus(message, isError ? "error" : "");
-      if (accessDetails) accessDetails.hidden = !showSignout;
-      if (accessUid && showSignout) accessUid.textContent = `User ID: ${currentUser?.uid || localStorage.getItem("discordId") || "N/A"}`;
-    }
-
-    function setSignedInUi(user, record) {
-      currentUserRecord = record;
-      accessCard.hidden = true;
-      setAccessStatus("");
-      leaderboardApp.hidden = false;
-      account.hidden = false;
-
-      const displayName = record.leaderboardName || user?.displayName || "Player";
-      accountGreeting.textContent = `Hi, ${displayName}`;
-      menuName.textContent = displayName;
-      menuEmail.textContent = user?.email || (record.discordId ? `Discord ID: ${record.discordId}` : "Approved Member");
-      menuUid.textContent = `UID: ${record.uid || "N/A"} | Discord: ${record.discordId || "N/A"}`;
-      adminPageLink.hidden = record.isAdmin !== true;
-
-      const photo = record.profileImageUrl || record.profileImage || user?.photoURL || "";
-      if (photo) {
-        accountPhoto.src = photo;
-        menuPhoto.src = photo;
-        accountPhoto.hidden = false;
-        menuPhoto.hidden = false;
-      } else {
-        accountPhoto.hidden = true;
-        menuPhoto.hidden = true;
-      }
-
-      const menuHeader = document.querySelector("#profile-menu-identity");
-      if (menuHeader) {
-        if (record.discordBannerUrl) {
-          menuHeader.style.backgroundImage = `url('${record.discordBannerUrl}')`;
-          menuHeader.style.backgroundColor = "";
-        } else if (record.discordAccentColor) {
-          menuHeader.style.backgroundImage = "none";
-          menuHeader.style.backgroundColor = record.discordAccentColor;
-        } else {
-          menuHeader.style.backgroundImage = "none";
-          menuHeader.style.backgroundColor = "var(--soft)";
+      const activeGame = String(data.gameTitle || "").trim();
+      if (activeGame && activeGame !== state.activeGameTitle) {
+        state.activeGameTitle = activeGame;
+        if (state.selectedSheet && activeGame.toLowerCase() !== state.selectedSheet.toLowerCase()) {
+          document.querySelector("#game-switch-copy").textContent = `The active game has changed to "${activeGame}". Would you like to switch the leaderboard display?`;
+          document.querySelector("#confirm-game-switch").onclick = () => {
+            state.selectedSheet = activeGame;
+            const selectEl = document.querySelector("#sheet-select");
+            if (selectEl) selectEl.value = activeGame;
+            updatePirateHuntButton();
+            subscribeToSelectedSheet();
+            document.querySelector("#game-switch-dialog").close();
+          };
+          document.querySelector("#game-switch-dialog").showModal();
         }
       }
-
-      challengePointsBalance.textContent = `${(Number(record.challengePoints) || 0).toLocaleString()} pts`;
-
-      const presenceKey = record.recordKey || record.uid || (record.discordId ? `discord_${record.discordId}` : user?.uid);
-      if (presenceKey) {
-        const pRef = ref(db, `presence/${presenceKey}`);
-        set(pRef, { online: true, lastSeen: Date.now(), name: displayName }).catch(() => {});
-        onDisconnect(pRef).set({ online: false, lastSeen: Date.now(), name: displayName }).catch(() => {});
-      }
-
-      startChallengeTracker();
-      if (!dataListenersAttached) {
-        dataListenersAttached = true;
-        attachRealtimeListeners();
-      } else {
-        renderBoard();
-        renderChallenges();
-      }
     }
 
-    async function evaluateUserAccess(user) {
-      const storedDiscordId = localStorage.getItem("discordId");
-      let record = null;
-      if (storedDiscordId) {
-        if (!user) await signInAnonymously(auth).catch(() => {});
-        record = await getUserRecordByDiscordId(storedDiscordId);
-      } else if (user && !user.isAnonymous) {
-        record = await getUserRecord(user.uid);
-      }
-
-      if (!record) {
-        setSignedOutUi(storedDiscordId || (user && !user.isAnonymous) ? "Your account is not in the approved users list." : "", Boolean(storedDiscordId || (user && !user.isAnonymous)), Boolean(storedDiscordId || (user && !user.isAnonymous)));
-        return;
-      }
-      setSignedInUi(user, record);
+    async function bridgeAction(action, payload = {}) {
+      if (!state.userRecord) throw new Error("Not signed in.");
+      return runFirebaseChallengeAction(state.user, state.userRecord, action, payload);
     }
 
-    async function handleDiscordRedirectIfPresent() {
+    function toast(title, message) {
+      const toastBox = document.querySelector("#challenge-toast");
+      document.querySelector("#toast-title").textContent = title;
+      document.querySelector("#toast-message").textContent = message;
+      toastBox.hidden = false;
+      window.clearTimeout(toastBox.dismissTimer);
+      toastBox.dismissTimer = window.setTimeout(() => toastBox.hidden = true, 6000);
+    }
+
+    function startPresence() {
+      if (!state.authorized || !state.actorId) return;
+      if (unsubscribePresence) unsubscribePresence();
+      const connection = ref(db, ".info/connected"), presence = ref(db, `presence/${state.actorId}`);
+      unsubscribePresence = onValue(connection, async snapshot => {
+        if (snapshot.val() !== true) { window.clearInterval(presenceHeartbeat); return; }
+        try {
+          await onDisconnect(presence).remove();
+          const publish = () => set(presence, { online: true, displayName: state.userRecord?.leaderboardName || "Player", lastSeen: Date.now() });
+          await publish();
+          window.clearInterval(presenceHeartbeat);
+          presenceHeartbeat = window.setInterval(() => publish().catch(() => {}), 30000);
+        } catch (error) {}
+      });
+    }
+
+    function stopPresence() {
+      window.clearInterval(presenceHeartbeat);
+      presenceHeartbeat = null;
+      if (unsubscribePresence) { unsubscribePresence(); unsubscribePresence = null; }
+      if (state.actorId) set(ref(db, `presence/${state.actorId}`), null).catch(() => {});
+    }
+
+    async function handleDiscordAuth() {
       const accessToken = extractDiscordTokenFromUrl();
       if (!accessToken) return false;
-      setAccessStatus("Completing Discord sign-in…");
+
       try {
-        if (!auth.currentUser) await signInAnonymously(auth);
-        const res = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${accessToken}` } });
-        const profile = await res.json();
-        if (!profile || !profile.id) throw new Error("Could not read Discord profile.");
-        const synced = await syncDiscordProfileToFirebase(profile);
-        localStorage.setItem("discordId", String(profile.id));
-        history.replaceState(null, "", window.location.pathname + window.location.search);
-        if (!synced) {
-          setSignedOutUi("Your Discord account is not linked to an approved user profile.", true, true);
-          return true;
+        if (!auth.currentUser) {
+          await signInAnonymously(auth);
         }
-        setSignedInUi(auth.currentUser, synced);
-        showToast("Signed in with Discord and synced profile.");
-        return true;
-      } catch (err) {
-        setAccessStatus(err.message || "Discord sign-in failed.", "error");
-        return false;
+        const res = await fetch("https://discord.com/api/users/@me", {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const data = await res.json();
+        if (data && data.id) {
+          const syncedRecord = await syncDiscordProfileToFirebase(data);
+          if (syncedRecord) {
+            const globalName = data.global_name || data.username;
+            if (globalName && syncedRecord.leaderboardName && globalName !== syncedRecord.leaderboardName) {
+              if (confirm(`Update leaderboard name from "${syncedRecord.leaderboardName}" to your Discord name "${globalName}"?`)) {
+                await update(ref(db, `users/${syncedRecord.recordKey}`), { leaderboardName: globalName });
+              }
+            }
+            localStorage.setItem("discordId", data.id);
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+            await initializeUserSession(auth.currentUser);
+            return true;
+          } else {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+            document.querySelector("#access-panel").hidden = false;
+            document.querySelector("#denied-state").hidden = false;
+            document.querySelector("#login-state").hidden = true;
+            return true;
+          }
+        }
+      } catch (e) {
+        console.error("Discord auth error:", e);
       }
+      return false;
     }
 
-    googleSignin.addEventListener("click", async () => {
-      googleSignin.disabled = true;
-      setAccessStatus("Signing in with Google…");
-      try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
-      } catch (err) {
-        googleSignin.disabled = false;
-        setAccessStatus(err.message || "Google sign-in failed.", "error");
-      }
-    });
-
-    discordSignin.addEventListener("click", () => {
-      discordSignin.disabled = true;
+    document.querySelector("#discord-signin").addEventListener("click", () => {
       startDiscordOAuth();
     });
 
-    const doSignOut = async () => {
-      setMenuOpen(false);
+    document.querySelector("#google-signin").addEventListener("click", async () => {
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert(e.message); }
+    });
+
+    document.querySelectorAll(".signout-button").forEach(b => b.addEventListener("click", async () => {
       localStorage.removeItem("discordId");
+      stopPresence();
       await signOut(auth);
       window.location.href = "index.html";
-    };
-    signout.addEventListener("click", doSignOut);
-    accessSignout.addEventListener("click", doSignOut);
+    }));
 
-    accountTrigger.addEventListener("click", (e) => {
-      e.stopPropagation();
-      setMenuOpen(accountMenu.hidden);
-    });
-    document.addEventListener("click", (e) => {
-      if (!accountMenu.hidden && !account.contains(e.target)) setMenuOpen(false);
-    });
-
-    function attachRealtimeListeners() {
-      onValue(ref(db, "users"), snap => {
-        allUsersMap = snap.exists() ? snap.val() : {};
-        if (currentUserRecord) {
-          const fresh = allUsersMap[currentUserRecord.recordKey] || Object.values(allUsersMap).find(u => u?.recordKey === currentUserRecord.recordKey || (currentUserRecord.discordId && u?.discordId === currentUserRecord.discordId));
-          if (fresh) {
-            currentUserRecord = { ...currentUserRecord, ...fresh };
-            challengePointsBalance.textContent = `${(Number(currentUserRecord.challengePoints) || 0).toLocaleString()} pts`;
-          }
-        }
-        renderBoard();
-        renderChallenges();
-      });
-
-      onValue(ref(db, "session"), snap => {
-        session = snap.exists() ? snap.val() : {};
-        document.querySelector("#session-elims").textContent = (Number(session.eliminations) || 0).toLocaleString();
-        document.querySelector("#session-wins").textContent = (Number(session.wins) || 0).toLocaleString();
-        document.querySelector("#session-losses").textContent = (Number(session.losses) || 0).toLocaleString();
-        if (!selectedId && session.gameSheetId && boards.some(b => b.id === String(session.gameSheetId))) {
-          selectedId = String(session.gameSheetId);
-          renderTabs();
-          renderBoard();
-        }
-      });
-
-      onValue(ref(db, "leaderboards"), snap => {
-        const raw = snap.exists() ? snap.val() : {};
-        boards = Object.entries(raw).map(([id, b]) => ({
-          id,
-          name: b?.name || id,
-          rows: normalizeRowsFromBoard(b)
-        }));
-        if (!boards.some(b => b.id === selectedId)) {
-          selectedId = boards.find(b => b.id === String(session.gameSheetId || ""))?.id || boards[0]?.id || "";
-        }
-        renderTabs();
-        renderBoard();
-      });
-
-      onValue(ref(db, "challenges"), snap => {
-        challengesMap = snap.exists() ? snap.val() : {};
-        renderChallenges();
-      });
+    function setSignedOutUI() {
+      state.authorized = false;
+      state.userRecord = null;
+      state.actorId = "";
+      heroActions.hidden = true;
+      challengeCenterButton.hidden = true;
+      accountProfile.hidden = true;
+      document.querySelector("#member-content").hidden = true;
+      document.querySelector("#access-panel").hidden = false;
     }
 
-    function renderTabs() {
-      tabs.replaceChildren(...boards.map(b => {
-        const btn = document.createElement("button");
-        btn.className = "tab";
-        btn.type = "button";
-        btn.role = "tab";
-        btn.textContent = b.name;
-        btn.setAttribute("aria-selected", String(b.id === selectedId));
-        btn.addEventListener("click", () => {
-          selectedId = b.id;
-          renderTabs();
-          renderBoard();
-        });
-        return btn;
-      }));
-    }
+    async function initializeUserSession(authUser) {
+      stopPresence();
+      let record = null;
 
-    function renderBoard() {
-      const currentBoard = boards.find(b => b.id === selectedId);
-      if (!currentBoard) {
-        tableWrap.hidden = true;
-        status.hidden = false;
-        status.textContent = "No leaderboard games found in Firebase.";
-        document.querySelector("#player-count").textContent = "0";
+      const storedDiscordId = localStorage.getItem("discordId");
+      if (storedDiscordId) {
+        if (!authUser) {
+          await signInAnonymously(auth).catch(() => {});
+        }
+        record = await getUserRecordByDiscordId(storedDiscordId);
+      } else if (authUser && !authUser.isAnonymous) {
+        record = await getUserRecord(authUser.uid);
+      }
+
+      if (!record) {
+        setSignedOutUI();
         return;
       }
 
-      const isFortnite = currentBoard.name.trim().toLowerCase() === "fortnite";
-      const isCS2 = currentBoard.name.trim().toLowerCase() === "counter-strike 2";
-      board.classList.toggle("no-character-column", isFortnite);
-      const charHead = document.querySelector("#character-col-head");
-      if (charHead) charHead.textContent = isCS2 ? "MVPs" : "Character";
+      state.user = authUser;
+      state.authorized = true;
+      state.userRecord = record;
+      state.isAdmin = record.isAdmin === true;
+      state.actorId = record.recordKey;
+      state.gameAccounts = record.gameAccounts || {};
+      state.challengePoints = number(record.challengePoints);
 
-      const q = search.value.trim().toLowerCase();
-      const onlyOnline = statusFilter.value === "online";
+      document.querySelector("#access-panel").hidden = true;
+      document.querySelector("#member-content").hidden = false;
 
-      const parsedPlayers = currentBoard.rows
-        .map((r, idx) => ({
+      const dispName = record.leaderboardName || authUser?.displayName || "Player";
+      document.querySelector("#account-greeting").textContent = `Hi, ${dispName}`;
+      document.querySelector("#menu-name").textContent = dispName;
+      document.querySelector("#menu-email").textContent = authUser?.email || `Discord ID: ${record.discordId || "Linked"}`;
+      document.querySelector("#menu-uid").textContent = `UID: ${record.uid || "N/A"} | Discord: ${record.discordId || "N/A"}`;
+
+      const photoUrl = record.profileImageUrl || record.profileImage || authUser?.photoURL;
+      if (photoUrl) {
+        document.querySelector("#account-photo").src = photoUrl;
+        document.querySelector("#menu-photo").src = photoUrl;
+        document.querySelector("#account-photo").hidden = false;
+        document.querySelector("#menu-photo").hidden = false;
+      }
+
+      const menuHeader = document.querySelector("#profile-menu-identity");
+      if (record.discordBannerUrl) {
+        menuHeader.style.backgroundImage = `url('${record.discordBannerUrl}')`;
+        menuHeader.style.backgroundColor = "";
+      } else if (record.discordAccentColor) {
+        menuHeader.style.backgroundImage = "none";
+        menuHeader.style.backgroundColor = record.discordAccentColor;
+      } else {
+        menuHeader.style.backgroundImage = "none";
+        menuHeader.style.backgroundColor = "var(--soft)";
+      }
+
+      accountProfile.hidden = false;
+      if (adminLink) adminLink.hidden = !state.isAdmin;
+      if (adminResetSessionBtn) adminResetSessionBtn.hidden = !state.isAdmin;
+      heroActions.hidden = false;
+      challengeCenterButton.hidden = false;
+
+      startPresence();
+      startChallengeTracker();
+      subscribeToChallenges();
+      loadGamesFromFirebase();
+    }
+
+    onAuthStateChanged(auth, async (authUser) => {
+      const handledHash = await handleDiscordAuth();
+      if (!handledHash) {
+        await initializeUserSession(authUser);
+      }
+    });
+
+    function getMyParticipantEntry(challenge) {
+      if (!challenge || !challenge.participants || !state.userRecord) return null;
+      const keys = [
+        state.actorId,
+        state.userRecord.recordKey,
+        state.userRecord.uid,
+        state.userRecord.discordId ? `discord_${state.userRecord.discordId}` : null
+      ].filter(Boolean);
+      for (const k of keys) {
+        if (challenge.participants[k]) return { key: k, data: challenge.participants[k] };
+      }
+      return null;
+    }
+
+    function openIncomingChallengePopup(id, challenge) {
+      state.incomingChallengeId = id;
+      document.querySelector("#incoming-title").textContent = challenge.title || "Incoming Challenge";
+      document.querySelector("#incoming-desc").textContent = `${challenge.creatorName} challenged you!`;
+
+      const constraints = [];
+      constraints.push(`Goal: ${challenge.eliminations} Eliminations`);
+      if (challenge.requireMatchEnd) constraints.push("Must complete before match ends");
+      else if (challenge.noTimeLimit) constraints.push("No time limit");
+      else if (challenge.timeLimitMinutes) constraints.push(`Time limit: ${challenge.timeLimitMinutes} min`);
+      if (challenge.maxDeaths !== null && challenge.maxDeaths !== undefined && challenge.maxDeaths !== "") constraints.push(`Max deaths: ${challenge.maxDeaths}`);
+      if (challenge.mode === "individual" && challenge.characterRequirement) constraints.push(`Required character: ${challenge.characterRequirement}`);
+      constraints.push(`Reward: ${challenge.rewardPoints} PTS`);
+
+      document.querySelector("#incoming-details").innerHTML = constraints.map(c => `<div style="margin:3px 0">• ${esc(c)}</div>`).join("");
+
+      const dialog = document.querySelector("#incoming-challenge-dialog");
+      if (!dialog.open) dialog.showModal();
+    }
+
+    document.querySelector("#incoming-accept-btn").addEventListener("click", async () => {
+      if (!state.incomingChallengeId) return;
+      try {
+        await bridgeAction("respond", { challengeId: state.incomingChallengeId, accept: true });
+        document.querySelector("#incoming-challenge-dialog").close();
+        toast("Challenge Accepted!", "Good luck — your eliminations are now being tracked.");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.querySelector("#incoming-deny-btn").addEventListener("click", async () => {
+      if (!state.incomingChallengeId) return;
+      try {
+        await bridgeAction("respond", { challengeId: state.incomingChallengeId, accept: false });
+        document.querySelector("#incoming-challenge-dialog").close();
+        toast("Challenge Declined", "You declined the challenge invitation.");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    function buildChallengeCard(id, c) {
+      const card = document.createElement("div");
+      card.className = "challenge-card";
+      const myPart = getMyParticipantEntry(c);
+      const goal = Math.max(1, Number(c.eliminations) || 1);
+      const modeLabel = c.mode === "1v1" ? "1v1 Duel" : c.mode === "group" ? "Group Challenge" : "Individual";
+      const timeLabel = c.requireMatchEnd ? "Before match ends" : (c.noTimeLimit ? "No time limit" : (c.timeLimitMinutes ? `${c.timeLimitMinutes}m` : ""));
+      const createdAtLabel = formatCreatedDateTime(c.createdAt);
+
+      const badges = [
+        `<span class="challenge-badge">${esc(modeLabel)}</span>`,
+        `<span class="challenge-badge highlight">+${Number(c.rewardPoints) || 0} PTS</span>`,
+        timeLabel ? `<span class="challenge-badge">${esc(timeLabel)}</span>` : "",
+        c.mode === "individual" && c.characterRequirement ? `<span class="challenge-badge highlight">Character: ${esc(c.characterRequirement)}</span>` : "",
+        c.maxDeaths !== null && c.maxDeaths !== undefined && c.maxDeaths !== "" ? `<span class="challenge-badge highlight">Max Deaths: ${Number(c.maxDeaths)}</span>` : ""
+      ].filter(Boolean).join("");
+
+      const playersHtml = Object.entries(c.participants || {}).map(([pKey, p]) => {
+        const prog = Math.max(0, Number(p.progress) || 0);
+        const pct = Math.min(100, Math.round((prog / goal) * 100));
+        const pStatus = String(p.status || "pending");
+        const deathsInfo = (c.maxDeaths !== null && c.maxDeaths !== undefined && c.maxDeaths !== "")
+          ? ` • Deaths: ${Number(p.deaths) || 0}/${Number(c.maxDeaths)}`
+          : "";
+        const failInfo = p.failReason ? ` (${esc(p.failReason)})` : "";
+
+        return `
+          <div class="challenge-player-row">
+            <div class="challenge-p-avatar">
+              ${p.image ? `<img src="${esc(p.image)}" alt="">` : esc(String(p.name || "?").slice(0, 1))}
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700">
+                <span>${esc(p.name || pKey)}</span>
+                <span style="color:var(--muted)">${prog} / ${goal} elims${deathsInfo}${failInfo}</span>
+              </div>
+              <div class="challenge-p-bar-track">
+                <div class="challenge-p-bar-fill ${esc(pStatus)}" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <span class="challenge-status-pill ${esc(pStatus)}">${esc(pStatus)}</span>
+          </div>
+        `;
+      }).join("");
+
+      let actionsHtml = "";
+      if (myPart && myPart.data.status === "pending") {
+        actionsHtml = `
+          <div class="challenge-actions">
+            <button class="challenge-button primary" data-act="accept" type="button">Accept</button>
+            <button class="challenge-button danger" data-act="deny" type="button">Deny</button>
+          </div>`;
+      } else if (myPart && myPart.data.status === "active") {
+        actionsHtml = `
+          <div class="challenge-actions">
+            <button class="challenge-button danger" data-act="abandon" type="button">Abandon</button>
+          </div>`;
+      }
+
+      card.innerHTML = `
+        <div class="challenge-card-top">
+          <div>
+            <h3 class="challenge-card-title">${esc(c.title)}</h3>
+            <p class="challenge-card-meta">By ${esc(c.creatorName || "Player")} • Created ${esc(createdAtLabel)}</p>
+          </div>
+          <span class="challenge-status-pill ${esc(c.status || "open")}">${esc(c.status || "open")}</span>
+        </div>
+        <div class="challenge-badges">${badges}</div>
+        <div class="challenge-players">${playersHtml}</div>
+        ${actionsHtml}
+      `;
+
+      card.querySelector('[data-act="accept"]')?.addEventListener("click", async () => {
+        try {
+          await bridgeAction("respond", { challengeId: id, accept: true });
+          toast("Accepted!", `You joined "${c.title}"`);
+        } catch (err) { alert(err.message); }
+      });
+      card.querySelector('[data-act="deny"]')?.addEventListener("click", async () => {
+        try {
+          await bridgeAction("respond", { challengeId: id, accept: false });
+          toast("Declined", `Declined "${c.title}"`);
+        } catch (err) { alert(err.message); }
+      });
+      card.querySelector('[data-act="abandon"]')?.addEventListener("click", async () => {
+        try {
+          await bridgeAction("abandon", { challengeId: id });
+          toast("Abandoned", `Left "${c.title}"`);
+        } catch (err) { alert(err.message); }
+      });
+
+      return card;
+    }
+
+    function subscribeToChallenges() {
+      if (unsubscribeChallenges) unsubscribeChallenges();
+      unsubscribeChallenges = onValue(ref(db, "challenges"), (snap) => {
+        state.challenges = snap.exists() ? snap.val() : {};
+        renderChallengeCenter();
+      });
+    }
+
+    function renderChallengeCenter() {
+      const container = document.querySelector("#challenge-center-list");
+      const finishedWrap = document.querySelector("#finished-challenges-wrap");
+      const finishedList = document.querySelector("#finished-challenges-list");
+      const finishedLabel = document.querySelector("#finished-challenges-label");
+
+      const entries = Object.entries(state.challenges || {}).sort((a, b) => Number(b[1].createdAt || 0) - Number(a[1].createdAt || 0));
+      const finishedStatuses = new Set(["completed", "failed", "denied", "abandoned", "expired"]);
+
+      let pendingForMeCount = 0;
+      const activeEntries = entries.filter(([, c]) => !finishedStatuses.has(c.status));
+      const finishedEntries = entries.filter(([, c]) => finishedStatuses.has(c.status));
+
+      activeEntries.forEach(([id, c]) => {
+        const myPart = getMyParticipantEntry(c);
+        if (myPart && myPart.data.status === "pending") {
+          pendingForMeCount++;
+          if (!state.promptedChallenges.has(id)) {
+            state.promptedChallenges.add(id);
+            openIncomingChallengePopup(id, c);
+          }
+        }
+      });
+
+      const badge = document.querySelector("#challenge-badge");
+      if (pendingForMeCount > 0) {
+        badge.textContent = String(pendingForMeCount);
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+
+      if (!activeEntries.length) {
+        container.innerHTML = `<p style="color:var(--muted);margin:0">No active challenges right now. Use the buttons above to start one!</p>`;
+      } else {
+        container.replaceChildren(...activeEntries.map(([id, c]) => buildChallengeCard(id, c)));
+      }
+
+      if (finishedEntries.length > 0) {
+        finishedWrap.hidden = false;
+        finishedLabel.textContent = `Finished Challenges (${finishedEntries.length})`;
+        finishedList.replaceChildren(...finishedEntries.map(([id, c]) => buildChallengeCard(id, c)));
+      } else {
+        finishedWrap.hidden = true;
+      }
+    }
+
+    document.querySelector("#finished-challenges-toggle")?.addEventListener("click", () => {
+      const listEl = document.querySelector("#finished-challenges-list");
+      const arrowEl = document.querySelector("#finished-challenges-arrow");
+      const btnEl = document.querySelector("#finished-challenges-toggle");
+      const nextHidden = !listEl.hidden;
+      listEl.hidden = nextHidden;
+      btnEl.setAttribute("aria-expanded", String(!nextHidden));
+      arrowEl.textContent = nextHidden ? "▼" : "▲";
+    });
+
+    challengeCenterButton.addEventListener("click", () => {
+      renderChallengeCenter();
+      document.querySelector("#challenge-center-dialog").showModal();
+    });
+
+    document.querySelector("#center-group-challenge-btn")?.addEventListener("click", () => {
+      document.querySelector("#challenge-center-dialog").close();
+      openChallengeComposer("group");
+    });
+
+    document.querySelector("#center-individual-challenge-btn")?.addEventListener("click", () => {
+      document.querySelector("#challenge-center-dialog").close();
+      openChallengeComposer("individual");
+    });
+
+    document.querySelector("#center-1v1-challenge-btn")?.addEventListener("click", () => {
+      document.querySelector("#challenge-center-dialog").close();
+      openChallengeComposer("1v1");
+    });
+
+    async function loadGamesFromFirebase() {
+      try {
+        const games = await getGameCatalog();
+        if (!games.length) return;
+        state.sheetNames = games.map(g => g.name);
+        state.sheetIds = Object.fromEntries(games.map(g => [g.name, g.id]));
+
+        const selectEl = document.querySelector("#sheet-select");
+        selectEl.replaceChildren(...state.sheetNames.map(name => Object.assign(document.createElement("option"), { value: name, textContent: name })));
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedGame = urlParams.get("game");
+
+        let targetGame = "";
+        if (requestedGame) {
+          targetGame = state.sheetNames.find(n => n.toLowerCase() === requestedGame.trim().toLowerCase()) || "";
+        } else {
+          const sessionSnap = await get(ref(db, "session"));
+          const sessionData = sessionSnap.exists() ? sessionSnap.val() : {};
+          targetGame = sessionData.gameTitle || state.sheetNames[0];
+        }
+
+        state.selectedSheet = targetGame || state.sheetNames[0];
+        selectEl.value = state.selectedSheet;
+        selectEl.disabled = false;
+
+        updatePirateHuntButton();
+        subscribeToLiveUpdates();
+      } catch (e) {
+        errorBox.textContent = e.message;
+        errorBox.style.display = "block";
+      }
+    }
+
+    function updatePirateHuntButton() {
+      const isFortnite = state.selectedSheet.trim().toLowerCase() === "fortnite";
+      if (pirateHuntLink) pirateHuntLink.hidden = !isFortnite;
+    }
+
+    function subscribeToLiveUpdates() {
+      if (unsubscribeSession) unsubscribeSession();
+      unsubscribeSession = onValue(ref(db, "session"), snap => updateSessionStats(snap.val()));
+      subscribeToSelectedSheet();
+    }
+
+    function subscribeToSelectedSheet() {
+      if (!state.selectedSheet) return;
+      if (unsubscribeLeaderboard) unsubscribeLeaderboard();
+      const sheetId = state.sheetIds[state.selectedSheet];
+      if (!sheetId) return;
+
+      const isFortnite = state.selectedSheet.trim().toLowerCase() === "fortnite";
+      const isCS2 = state.selectedSheet.trim().toLowerCase() === "counter-strike 2" || state.selectedSheet.trim().toLowerCase() === "cs2";
+      document.querySelector("#col-char-mvp").textContent = isFortnite ? "" : (isCS2 ? "MVP" : "Character");
+
+      unsubscribeLeaderboard = onValue(ref(db, `leaderboards/${sheetId}`), snap => {
+        const data = snap.val();
+        const rows = normalizeRowsFromBoard(data);
+        state.players = rows.map(r => ({
           image: String(r[0] || "").trim(),
-          elims: num(r[1]),
+          eliminations: number(r[1]),
           name: String(r[2] || "").trim(),
           gameUsername: String(r[3] || "").trim(),
-          character: String(r[4] || "").trim(),
-          online: isOnline(r[5]),
-          placement: num(r[6]) || (idx + 1)
-        }))
-        .filter(p => p.name || p.gameUsername);
+          character: isFortnite ? "" : String(r[4] || "").trim(),
+          active: Boolean(r[5]),
+          placement: number(r[6])
+        })).filter(p => p.name && p.gameUsername).sort((a, b) => a.placement - b.placement || b.eliminations - a.eliminations);
+        render();
+      });
+    }
 
-      document.querySelector("#player-count").textContent = parsedPlayers.length.toLocaleString();
+    function render() {
+      const query = state.query.toLowerCase();
+      const visible = state.players.filter(p => (state.filter === "all" || p.active) && (!query || `${p.name} ${p.character}`.toLowerCase().includes(query)));
+      list.replaceChildren(...visible.map((p, idx) => {
+        const row = document.createElement("article");
+        row.className = "entry";
+        const place = p.placement || idx + 1;
+        if (place <= 3) row.dataset.place = String(place);
+        const initial = esc(p.name.slice(0, 1));
 
-      const filtered = parsedPlayers.filter(p => {
-        if (onlyOnline && !p.online) return false;
-        if (q && !p.name.toLowerCase().includes(q) && !p.gameUsername.toLowerCase().includes(q) && !p.character.toLowerCase().includes(q)) return false;
-        return true;
-      }).sort((a, b) => a.placement - b.placement || b.elims - a.elims);
-
-      if (!filtered.length) {
-        tableWrap.hidden = true;
-        status.hidden = false;
-        status.textContent = "No players match the current filter.";
-        rows.replaceChildren();
-        return;
-      }
-
-      status.hidden = true;
-      tableWrap.hidden = false;
-
-      rows.replaceChildren(...filtered.map(p => {
-        const tr = document.createElement("tr");
-        const isMe = isPlayerRowMe(p.name, p.gameUsername);
-        const matchedUser = findUserByPlayer(p.name, p.gameUsername);
-        const avatarSrc = (matchedUser && (matchedUser.profileImageUrl || matchedUser.profileImage)) || p.image;
-        const displayName = p.name || p.gameUsername;
-        if (isMe) tr.classList.add("me");
-        tr.dataset.rank = String(Math.min(p.placement, 3));
-
-        tr.innerHTML = `
-          <td class="rank">${p.placement}</td>
-          <td>
-            <div class="player">
-              <div class="avatar"><span>${esc(displayName.slice(0, 1) || "?")}</span></div>
-              <button class="player-trigger" type="button"><span class="player-name">${esc(displayName)}</span>${isMe ? '<span class="tag">You</span>' : ""}</button>
+        row.innerHTML = `
+          <span class="rank">${place}</span>
+          <button class="player player-trigger" type="button">
+            <div class="avatar"><span class="init">${initial}</span></div>
+            <div class="copy">
+              <div class="name-line"><span class="participation-dot${p.active?"":" inactive"}"></span><div class="name">${esc(p.name)}</div></div>
+              ${p.character ? `<div class="character-sub">${esc(p.character)}</div>` : ""}
             </div>
-          </td>
-          <td><span class="presence ${p.online ? "online" : ""}"><i></i><span>${p.online ? "Online" : "Offline"}</span></span></td>
-          <td class="elims">${p.elims.toLocaleString()}</td>
-          <td class="character character-col">${esc(p.character || "—")}</td>
-          <td>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button class="challenge-btn" type="button" data-action="1v1" ${isMe ? "disabled" : ""}>1v1</button>
-              <button class="challenge-btn" type="button" data-action="individual" ${isMe ? "disabled" : ""}>Challenge</button>
-            </div>
-          </td>
+          </button>
+          <span class="character-col">${esc(p.character || "—")}</span>
+          <div class="elims"><span>${p.eliminations.toLocaleString()}</span><small>eliminations</small></div>
         `;
 
-        if (avatarSrc) {
+        if (p.image) {
           const img = document.createElement("img");
-          img.src = avatarSrc;
+          img.src = p.image;
           img.alt = "";
-          img.referrerPolicy = "no-referrer";
-          img.addEventListener("load", () => tr.querySelector(".avatar span")?.remove(), { once: true });
-          tr.querySelector(".avatar").append(img);
+          img.loading = "lazy";
+          img.addEventListener("error", () => img.remove());
+          row.querySelector(".avatar").append(img);
         }
 
-        tr.querySelector(".player-trigger")?.addEventListener("click", () => openPlayerProfile(p, matchedUser));
-        tr.querySelector('[data-action="1v1"]')?.addEventListener("click", () => openChallengeModal("1v1", p, matchedUser));
-        tr.querySelector('[data-action="individual"]')?.addEventListener("click", () => openChallengeModal("individual", p, matchedUser));
-        return tr;
+        row.querySelector("button").addEventListener("click", () => openPlayerProfile(p));
+        return row;
       }));
+      empty.style.display = visible.length ? "none" : "block";
     }
 
-    search.addEventListener("input", renderBoard);
-    statusFilter.addEventListener("change", renderBoard);
-
-    async function openPlayerProfile(player, matchedUser) {
-      profileDialogTitle.textContent = `${player.name || player.gameUsername} — Profile`;
-      profileDialogContent.innerHTML = `<p class="status">Loading profile…</p>`;
-      profileDialog.showModal();
+    async function openPlayerProfile(player) {
+      const dialog = document.querySelector("#profile-dialog");
+      document.querySelector("#profile-name").textContent = player.name;
+      document.querySelector("#profile-avatar").src = player.image || "";
+      document.querySelector("#profile-loading").hidden = false;
+      document.querySelector("#profile-summary").hidden = true;
+      document.querySelector("#profile-actions").hidden = true;
+      dialog.showModal();
       try {
-        const res = await runFirebaseChallengeAction(currentUser, currentUserRecord, "profile", {
-          targetUserKey: matchedUser?.recordKey || "",
-          gameTitle: currentGameTitle(),
-          gameUsername: player.gameUsername
-        });
-        const imgUrl = res.image || matchedUser?.profileImageUrl || matchedUser?.profileImage || "";
-        profileDialogContent.innerHTML = `
-          <div class="profile-card">
-            <div class="profile-card-avatar"><span>${esc((res.name || "?").slice(0, 1))}</span></div>
-            <div>
-              <div class="profile-card-name">${esc(res.name)}</div>
-              <div class="profile-card-sub">${esc(res.gameUsername ? `${res.gameUsername} (${res.gameTitle})` : "Approved Member")}</div>
-            </div>
-          </div>
-          <div class="profile-stats">
-            <div class="profile-stat"><span class="profile-stat-label">Overall Eliminations</span><span class="profile-stat-value">${(Number(res.overallEliminations) || 0).toLocaleString()}</span></div>
-            <div class="profile-stat"><span class="profile-stat-label">Challenge Points</span><span class="profile-stat-value">${(Number(res.challengePoints) || 0).toLocaleString()}</span></div>
-          </div>
-        `;
-        if (imgUrl) {
-          const img = document.createElement("img");
-          img.src = imgUrl;
-          img.alt = "";
-          img.referrerPolicy = "no-referrer";
-          img.addEventListener("load", () => profileDialogContent.querySelector(".profile-card-avatar span")?.remove(), { once: true });
-          profileDialogContent.querySelector(".profile-card-avatar").append(img);
-        }
-      } catch (err) {
-        profileDialogContent.innerHTML = `<p class="challenge-dialog-error">${esc(err.message || "Could not load profile.")}</p>`;
+        const profile = await bridgeAction("profile", { gameTitle: state.selectedSheet, gameUsername: player.gameUsername });
+        document.querySelector("#profile-eliminations").textContent = number(profile.overallEliminations).toLocaleString();
+        document.querySelector("#profile-points").textContent = number(profile.challengePoints).toLocaleString();
+        document.querySelector("#profile-loading").hidden = true;
+        document.querySelector("#profile-summary").hidden = false;
+        document.querySelector("#profile-actions").hidden = false;
+        state.profileTarget = { ...player, ...profile, gameTitle: state.selectedSheet };
+      } catch (e) {
+        document.querySelector("#profile-loading").hidden = true;
       }
     }
 
-    function openChallengeModal(mode, targetPlayer = null, matchedUser = null) {
-      activeChallengeForm = { mode, targetPlayer, matchedUser };
-      challengeDialogError.hidden = true;
-      challengeDialogError.textContent = "";
-      challengeTitleInput.value = "";
-      challengeEliminationsInput.value = "10";
-      challengeTimeLimitInput.value = "30";
-      challengeNoTimeLimitInput.checked = false;
-      challengeRequireMatchEndInput.checked = false;
-      challengeTimeLimitInput.disabled = false;
-      challengeMaxDeathsInput.value = "";
-      challengeCharacterInput.value = "";
-      challengeWagerInput.value = "0";
-      challengeAssistsInput.value = "";
-      challengeSavesInput.value = "";
-      challengeShotsInput.value = "";
-      challengeWeaponTypeSelect.value = "";
-      challengeMaxRoundsInput.value = "";
-      challengeHeadshotInput.checked = false;
+    document.querySelector("#sheet-select").addEventListener("change", (e) => {
+      state.selectedSheet = e.target.value;
+      const url = new URL(window.location.href);
+      url.searchParams.set("game", state.selectedSheet);
+      history.replaceState(null, "", url);
+      updatePirateHuntButton();
+      subscribeToSelectedSheet();
+    });
 
-      const isDuel = mode === "1v1";
+    document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+      state.filter = b.dataset.filter;
+      document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", String(t === b)));
+      render();
+    }));
+
+    document.querySelector("#search").addEventListener("input", (e) => { state.query = e.target.value.trim(); render(); });
+    accountTrigger.addEventListener("click", () => { accountMenu.hidden = !accountMenu.hidden; });
+
+    adminResetSessionBtn?.addEventListener("click", async () => {
+      if (confirm("Reset main session stats to 0?")) {
+        await update(ref(db, "session"), { eliminations: 0, wins: 0, losses: 0 });
+        toast("Session reset", "Session counts reset to 0.");
+      }
+    });
+
+    document.querySelectorAll("[data-close-dialog]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+    document.querySelector("#profile-challenge").addEventListener("click", () => {
+      document.querySelector("#profile-dialog").close();
+      openChallengeComposer("individual", state.profileTarget);
+    });
+    document.querySelector("#profile-1v1").addEventListener("click", () => {
+      document.querySelector("#profile-dialog").close();
+      openChallengeComposer("1v1", state.profileTarget);
+    });
+
+    async function openChallengeComposer(mode, preselectedTarget = null) {
+      state.challengeMode = mode;
+      document.querySelector("#challenge-form").reset();
+      syncTimeConstraintControls();
+
+      const targetSection = document.querySelector("#target-user-section");
+      const targetSelect = document.querySelector("#challenge-target-select");
+      const charSection = document.querySelector("#character-requirement-section");
+      const charInput = document.querySelector("#challenge-character");
+      const titleEl = document.querySelector("#challenge-title");
+
+      // Character requirement ONLY shows for individual challenges
       const isIndividual = mode === "individual";
-      challengeWagerWrap.hidden = !isDuel;
-      challengeCharacterLabel.hidden = !isIndividual;
+      charSection.hidden = !isIndividual;
+      if (!isIndividual) charInput.value = "";
 
       if (mode === "group") {
-        challengeDialogTitle.textContent = "Create Group Challenge";
-      } else if (isDuel) {
-        challengeDialogTitle.textContent = `1v1 Duel vs ${targetPlayer?.name || targetPlayer?.gameUsername}`;
+        titleEl.textContent = "Create Group Challenge";
+        targetSection.hidden = true;
+        document.querySelector("#challenge-target").textContent = "Group challenge sent to online players.";
       } else {
-        challengeDialogTitle.textContent = `Challenge ${targetPlayer?.name || targetPlayer?.gameUsername}`;
+        titleEl.textContent = mode === "1v1" ? "Create 1v1 Challenge" : "Create Individual Challenge";
+        targetSection.hidden = false;
+
+        const allUsers = await getAllUsers();
+        const myKey = state.userRecord?.recordKey || "";
+        const candidates = Object.values(allUsers).filter(u => u && u.recordKey !== myKey);
+        targetSelect.replaceChildren(...candidates.map(u => {
+          const opt = document.createElement("option");
+          opt.value = u.recordKey;
+          opt.textContent = u.leaderboardName || u.label || u.uid || u.discordId || u.recordKey;
+          return opt;
+        }));
+
+        if (preselectedTarget?.actorId) {
+          targetSelect.value = preselectedTarget.actorId;
+        } else if (preselectedTarget?.gameUsername) {
+          const match = candidates.find(u =>
+            Object.values(u.gameAccounts || {}).some(un => String(un).toLowerCase() === String(preselectedTarget.gameUsername).toLowerCase())
+          );
+          if (match) targetSelect.value = match.recordKey;
+        }
+
+        const chosenName = targetSelect.options[targetSelect.selectedIndex]?.textContent || "selected player";
+        document.querySelector("#challenge-target").textContent = `${mode === "1v1" ? "1v1 duel" : "Individual challenge"} against ${chosenName}.`;
       }
+
       updatePointsPreview();
-      challengeDialog.showModal();
+      document.querySelector("#challenge-dialog").showModal();
     }
 
-    createGroupChallengeBtn.addEventListener("click", () => openChallengeModal("group"));
-    createIndividualChallengeBtn.addEventListener("click", () => {
-      const currentBoard = boards.find(b => b.id === selectedId);
-      const firstOther = (currentBoard?.rows || [])
-        .map(r => ({ name: r[2], gameUsername: r[3] }))
-        .find(p => (p.name || p.gameUsername) && !isPlayerRowMe(p.name, p.gameUsername));
-      if (!firstOther) {
-        showToast("No other player found on this leaderboard to challenge.", true);
-        return;
-      }
-      openChallengeModal("individual", firstOther, findUserByPlayer(firstOther.name, firstOther.gameUsername));
+    document.querySelector("#challenge-target-select")?.addEventListener("change", (e) => {
+      const label = e.target.options[e.target.selectedIndex]?.textContent || "selected player";
+      document.querySelector("#challenge-target").textContent = `${state.challengeMode === "1v1" ? "1v1 duel" : "Individual challenge"} against ${label}.`;
     });
 
-    challengeNoTimeLimitInput.addEventListener("change", () => {
-      if (challengeNoTimeLimitInput.checked) challengeRequireMatchEndInput.checked = false;
-      challengeTimeLimitInput.disabled = challengeNoTimeLimitInput.checked || challengeRequireMatchEndInput.checked;
-      updatePointsPreview();
-    });
-    challengeRequireMatchEndInput.addEventListener("change", () => {
-      if (challengeRequireMatchEndInput.checked) challengeNoTimeLimitInput.checked = false;
-      challengeTimeLimitInput.disabled = challengeNoTimeLimitInput.checked || challengeRequireMatchEndInput.checked;
-      updatePointsPreview();
-    });
-    [
-      challengeEliminationsInput, challengeTimeLimitInput, challengeMaxDeathsInput,
-      challengeCharacterInput, challengeAssistsInput, challengeSavesInput,
-      challengeShotsInput, challengeWeaponTypeSelect, challengeMaxRoundsInput, challengeHeadshotInput
-    ].forEach(el => {
-      el.addEventListener("input", updatePointsPreview);
-      el.addEventListener("change", updatePointsPreview);
-    });
-
-    document.querySelector("#challenge-dialog-close").addEventListener("click", () => challengeDialog.close());
-    document.querySelector("#challenge-dialog-cancel").addEventListener("click", () => challengeDialog.close());
-    document.querySelector("#profile-dialog-close").addEventListener("click", () => profileDialog.close());
-    document.querySelector("#profile-dialog-done").addEventListener("click", () => profileDialog.close());
-
-    challengeForm.addEventListener("submit", async (e) => {
+    document.querySelector("#challenge-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!activeChallengeForm) return;
-      challengeDialogSubmit.disabled = true;
-      challengeDialogError.hidden = true;
       try {
-        const res = await runFirebaseChallengeAction(currentUser, currentUserRecord, "create", {
-          mode: activeChallengeForm.mode,
-          title: challengeTitleInput.value.trim(),
-          eliminations: Number(challengeEliminationsInput.value),
-          timeLimitMinutes: Number(challengeTimeLimitInput.value),
-          noTimeLimit: challengeNoTimeLimitInput.checked,
-          requireMatchEnd: challengeRequireMatchEndInput.checked,
-          maxDeaths: challengeMaxDeathsInput.value.trim() === "" ? null : Number(challengeMaxDeathsInput.value),
-          characterRequirement: activeChallengeForm.mode === "individual" ? challengeCharacterInput.value.trim() : "",
-          wagerPoints: activeChallengeForm.mode === "1v1" ? Number(challengeWagerInput.value) : 0,
-          assists: challengeAssistsInput.value.trim() === "" ? 0 : Number(challengeAssistsInput.value),
-          saves: challengeSavesInput.value.trim() === "" ? 0 : Number(challengeSavesInput.value),
-          shots: challengeShotsInput.value.trim() === "" ? 0 : Number(challengeShotsInput.value),
-          weaponType: challengeWeaponTypeSelect.value.trim(),
-          headshot: challengeHeadshotInput.checked,
-          maxRounds: challengeMaxRoundsInput.value.trim() === "" ? null : Number(challengeMaxRoundsInput.value),
-          targetUserKey: activeChallengeForm.matchedUser?.recordKey || "",
-          gameTitle: currentGameTitle(),
-          gameUsername: activeChallengeForm.targetPlayer?.gameUsername || ""
+        const isGroup = state.challengeMode === "group";
+        const targetUserKey = isGroup ? "" : document.querySelector("#challenge-target-select").value;
+        const charReq = state.challengeMode === "individual"
+          ? document.querySelector("#challenge-character").value
+          : "";
+
+        await bridgeAction("create", {
+          mode: state.challengeMode,
+          title: document.querySelector("#challenge-name").value,
+          eliminations: number(document.querySelector("#challenge-eliminations").value),
+          maxDeaths: document.querySelector("#challenge-max-deaths").value,
+          noTimeLimit: noTimeCheckbox.checked,
+          requireMatchEnd: matchEndCheckbox.checked,
+          characterRequirement: charReq,
+          timeLimitMinutes: number(timeInput.value),
+          gameTitle: state.selectedSheet,
+          targetUserKey
         });
-        challengeDialog.close();
-        showToast(`Challenge created (+${res.rewardPoints} pts)!`);
+        document.querySelector("#challenge-dialog").close();
+        toast("Challenge created", "Challenge successfully sent!");
       } catch (err) {
-        challengeDialogError.textContent = err.message || "Could not create challenge.";
-        challengeDialogError.hidden = false;
-      } finally {
-        challengeDialogSubmit.disabled = false;
-      }
-    });
-
-    function renderChallenges() {
-      const entries = Object.entries(challengesMap || {}).sort((a, b) => (b[1]?.createdAt || 0) - (a[1]?.createdAt || 0));
-      if (!entries.length) {
-        challengesList.innerHTML = `<p class="status">No challenges yet. Start a Group, Individual, or 1v1 challenge!</p>`;
-        return;
-      }
-
-      const myKeys = new Set([
-        currentUserRecord?.recordKey,
-        currentUserRecord?.uid,
-        currentUser?.uid,
-        currentUserRecord?.discordId ? `discord_${currentUserRecord.discordId}` : null
-      ].filter(Boolean));
-
-      challengesList.replaceChildren(...entries.slice(0, 12).map(([challengeId, ch]) => {
-        const card = document.createElement("article");
-        card.className = "challenge-card";
-        const participants = ch.participants || {};
-        const myParticipantEntry = Object.entries(participants).find(([k]) => myKeys.has(k));
-        const myStatus = myParticipantEntry?.[1]?.status || "";
-
-        const extraReq = [];
-        if (ch.assists) extraReq.push(`${ch.assists} assists`);
-        if (ch.saves) extraReq.push(`${ch.saves} saves`);
-        if (ch.shots) extraReq.push(`${ch.shots} shots on goal`);
-        if (ch.weaponType) extraReq.push(`weapon: ${ch.weaponType.replace(/_/g, " ")}`);
-        if (ch.headshot) extraReq.push("headshot bonus");
-        if (ch.maxRounds) extraReq.push(`max ${ch.maxRounds} rounds`);
-        if (ch.maxDeaths !== null && ch.maxDeaths !== undefined) extraReq.push(`max ${ch.maxDeaths} deaths`);
-        if (ch.characterRequirement) extraReq.push(`char: ${ch.characterRequirement}`);
-
-        const partsHtml = Object.entries(participants).map(([pKey, p]) => {
-          const u = allUsersMap[pKey] || Object.values(allUsersMap).find(x => x?.recordKey === pKey || x?.uid === pKey);
-          const avatarUrl = p.image || u?.profileImageUrl || u?.profileImage || "";
-          const prog = `${Number(p.progress) || 0}/${Number(ch.eliminations) || 1} elims`;
-          const statusLabel = p.failReason ? `${p.status} (${p.failReason})` : (p.status || "pending");
-          return `
-            <div class="challenge-participant">
-              <div class="challenge-participant-main">
-                <div class="challenge-avatar">${avatarUrl ? `<img src="${esc(avatarUrl)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc((p.name || "?").slice(0, 1))}</span>`}</div>
-                <div>
-                  <div class="challenge-participant-name">${esc(p.name || "Player")}</div>
-                  <div class="challenge-participant-sub">${esc(prog)}</div>
-                </div>
-              </div>
-              <span class="challenge-participant-status" data-status="${esc(p.status || "")}">${esc(statusLabel)}</span>
-            </div>
-          `;
-        }).join("");
-
-        card.innerHTML = `
-          <div class="challenge-card-top">
-            <div>
-              <h3 class="challenge-title">${esc(ch.title || "Challenge")}</h3>
-              <div class="challenge-meta">Goal: ${Number(ch.eliminations) || 1} elims · +${Number(ch.rewardPoints) || 0} pts · Mode: ${esc(ch.mode || "individual")}${extraReq.length ? ` · ${esc(extraReq.join(", "))}` : ""}</div>
-            </div>
-            <span class="challenge-badge" data-status="${esc(ch.status || "open")}">${esc(ch.status || "open")}</span>
-          </div>
-          <div class="challenge-participants">${partsHtml}</div>
-          <div class="challenge-card-actions">
-            ${myStatus === "pending" ? `<button class="challenge-action primary" type="button" data-resp="accept">Accept</button><button class="challenge-action danger" type="button" data-resp="deny">Decline</button>` : ""}
-            ${myStatus === "active" ? `<button class="challenge-action danger" type="button" data-abandon="1">Abandon</button>` : ""}
-          </div>
-        `;
-
-        card.querySelector('[data-resp="accept"]')?.addEventListener("click", async () => {
-          try {
-            await runFirebaseChallengeAction(currentUser, currentUserRecord, "respond", { challengeId, accept: true });
-            showToast("Challenge accepted!");
-          } catch (err) {
-            showToast(err.message || "Could not accept challenge.", true);
-          }
-        });
-        card.querySelector('[data-resp="deny"]')?.addEventListener("click", async () => {
-          try {
-            await runFirebaseChallengeAction(currentUser, currentUserRecord, "respond", { challengeId, accept: false });
-            showToast("Challenge declined.");
-          } catch (err) {
-            showToast(err.message || "Could not decline challenge.", true);
-          }
-        });
-        card.querySelector('[data-abandon="1"]')?.addEventListener("click", async () => {
-          try {
-            await runFirebaseChallengeAction(currentUser, currentUserRecord, "abandon", { challengeId });
-            showToast("Challenge abandoned.");
-          } catch (err) {
-            showToast(err.message || "Could not abandon challenge.", true);
-          }
-        });
-        return card;
-      }));
-    }
-
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      const handledDiscord = await handleDiscordRedirectIfPresent();
-      if (!handledDiscord) {
-        await evaluateUserAccess(user);
+        alert(err.message);
       }
     });
   </script>

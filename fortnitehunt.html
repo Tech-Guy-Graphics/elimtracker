@@ -3,413 +3,1008 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101624">
-  <title>Pirate Token Hunt</title>
+  <meta name="theme-color" content="#14110b">
+  <title>Pirate Token Hunt — Elimination Leaderboard</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--ink:#101624;--panel:#182239;--soft:#22304b;--line:#394865;--paper:#eef4ff;--muted:#a6b4cb;--gold:#f0c65b;--lime:#0095ff;--green:#5bf28c;--danger:#ff795b;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
+    :root{
+      color-scheme:dark;
+      --ink:#14110b;
+      --panel:#221c11;
+      --soft:#2e2516;
+      --line:#574525;
+      --paper:#fff8e6;
+      --muted:#cbb88a;
+      --lime:#f3c75e;
+      --green:#f3c75e;
+      --blue:#b8821c;
+      --display:"Barlow Condensed",Impact,sans-serif;
+      --body:"DM Sans","Segoe UI",sans-serif
+    }
     *{box-sizing:border-box}
-    body{margin:0;background:var(--ink);background-image:radial-gradient(ellipse at 85% 0%,#f0c65b26,transparent 42%),radial-gradient(ellipse at 15% 100%,#0e2fcb38,transparent 50%);color:var(--paper);font:14px var(--body);-webkit-font-smoothing:antialiased}
-    a,button,input,select{font:inherit}
-    .page{width:min(1180px,calc(100% - 32px));margin:auto;padding-bottom:64px}
-    .topbar{min-height:60px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px;flex-wrap:wrap}
-    .brand{display:flex;align-items:center;gap:12px;font:800 22px var(--display);letter-spacing:1px;text-transform:uppercase}
-    .brand img{width:34px;height:34px}
-    .nav-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:3px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700;text-decoration:none}
-    .btn:hover{border-color:var(--gold)}
-    .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink)}
-    .btn.blue{background:var(--lime);border-color:var(--lime);color:var(--ink)}
-    .hero{padding:28px 0 18px}
-    h1{margin:0;font:900 clamp(42px,7.5vw,78px)/.92 var(--display);text-transform:uppercase;color:#f4d57e}
-    .hero-copy{max-width:560px;margin:10px 0 0;color:var(--muted);line-height:1.5}
-    .panel{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:20px;margin-bottom:18px}
-    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));border:1px solid var(--line);border-radius:4px;background:var(--panel);margin-bottom:18px}
-    .stat{padding:14px 18px;border-top:1px solid var(--line)}
-    .stat:first-child{border-top:0}
-    .stat-label{display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase}
-    .stat-value{margin-top:4px;font:800 32px/1 var(--display);font-variant-numeric:tabular-nums}
-    .stat-value.gold{color:#f4d57e}
-    .stat-value.win{color:var(--green)}
-    .stat-value.loss{color:var(--danger)}
-    .treasures-grid{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-    .treasure-card{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid #f0c65b55;border-radius:4px;background:var(--ink);font:800 20px/1 var(--display);color:#f4d57e}
-    .treasure-card img{width:28px;height:28px;object-fit:contain}
-    table{width:100%;border-collapse:collapse;min-width:560px}
-    .table-wrap{overflow-x:auto}
-    th{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.9px;text-align:left;text-transform:uppercase}
-    td{padding:11px 14px;border-bottom:1px solid #28354e;vertical-align:middle}
-    tbody tr:last-child td{border-bottom:0}
-    .rank{width:64px;font:800 26px/1 var(--display);color:#f4d57e}
-    .player{display:flex;align-items:center;gap:10px}
-    .avatar{display:grid;width:36px;height:36px;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:#f4d57e;font:800 16px var(--display)}
-    .avatar img{width:100%;height:100%;object-fit:cover}
-    .elims{font:800 24px/1 var(--display);color:var(--green)}
-    .presence{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600}
-    .presence i{width:8px;height:8px;border-radius:50%;background:#596884}
-    .presence.online{color:var(--green)}
-    .presence.online i{background:var(--green);box-shadow:0 0 8px var(--green)}
-    .challenge-dialog{width:min(450px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--paper);box-shadow:0 24px 64px #000b}
-    .challenge-dialog::backdrop{background:#060911b8}
-    .challenge-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
-    .challenge-dialog-head h2{margin:0;font:800 24px/1 var(--display);letter-spacing:.4px;text-transform:uppercase}
-    .challenge-close{display:grid;width:32px;height:32px;place-items:center;border:1px solid var(--line);border-radius:2px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:18px;line-height:1}
-    .challenge-dialog-body{display:grid;gap:14px;padding:18px}
-    .challenge-dialog-body label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
-    .challenge-dialog-body input,.challenge-dialog-body select{min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:var(--ink);color:var(--paper);font-size:13px}
-    .form-section{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:2px;background:var(--ink)}
-    .form-section-title{margin:0;color:var(--paper);font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
-    .checkbox-row{display:flex!important;align-items:center;gap:8px;cursor:pointer;color:var(--paper)!important;font-size:12px!important;text-transform:none!important;letter-spacing:0!important}
-    .checkbox-row input[type="checkbox"]{width:16px;height:16px;min-height:16px;accent-color:var(--gold);cursor:pointer;margin:0}
-    .challenge-points-preview{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:2px;background:var(--ink)}
-    .challenge-points-label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
-    .challenge-points-value{color:#f4d57e;font:800 22px/1 var(--display);font-variant-numeric:tabular-nums}
-    .challenge-dialog-error{margin:0;color:#ff9b85;font-size:12px}
-    .challenge-dialog-actions{display:flex;justify-content:flex-end;gap:10px}
-    .challenge-toast{position:fixed;right:20px;bottom:20px;z-index:2147483647;padding:12px 15px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:2px;background:var(--panel);color:var(--paper);font-size:13px}
+    body{
+      min-width:320px;margin:0;
+      background-color:var(--ink);
+      background-image:radial-gradient(ellipse at 90% 0%,#f3c75e2e,transparent 38%),repeating-linear-gradient(135deg,transparent 0 34px,#f3c75e04 34px 35px);
+      color:var(--paper);font:14px var(--body)
+    }
+    button,input,select{font:inherit}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+    .page{width:min(1120px,calc(100% - 32px));margin:auto}
     [hidden]{display:none!important}
-    @media (min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}.stat{border-top:0;border-left:1px solid var(--line)}.stat:first-child{border-left:0}}
+
+    .topbar{min-height:62px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;gap:10px}
+    .brand,.account-profile{display:flex;align-items:center;gap:10px}
+    .brand img{display:block;width:54px;height:54px;object-fit:contain}
+    .account-profile{position:relative;letter-spacing:0;text-transform:none;color:var(--paper);font-size:13px;font-weight:600}
+    .account-trigger{display:flex;align-items:center;gap:10px;padding:5px 8px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--paper);cursor:pointer;font-weight:600}
+    .account-trigger:hover,.account-trigger[aria-expanded="true"]{border-color:var(--line);background:var(--panel)}
+    .account-trigger img,.profile-menu-identity img{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;object-fit:cover}
+
+    .profile-menu{position:absolute;z-index:25;top:calc(100% + 8px);right:0;width:min(320px,calc(100vw - 28px));padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);box-shadow:0 16px 38px #000a}
+    .profile-menu-identity{position:relative;display:flex;align-items:center;gap:11px;padding:14px 12px;border-bottom:1px solid var(--line);border-radius:3px;overflow:hidden;background-color:var(--soft);background-size:cover;background-position:center}
+    .profile-menu-identity::before{content:"";position:absolute;inset:0;background:rgba(20,17,11,0.72);z-index:1}
+    .profile-menu-identity img,.profile-menu-identity div{position:relative;z-index:2}
+    .profile-menu-identity img{width:42px;height:42px}
+    .profile-menu-name{display:block;overflow-wrap:anywhere;color:var(--paper);font-size:13px;font-weight:700;text-shadow:0 1px 3px #000c}
+    .profile-menu-email{display:block;margin-top:3px;overflow-wrap:anywhere;color:#ebd9ad;font-size:11px;text-shadow:0 1px 3px #000c}
+    .profile-menu-uid{display:grid;gap:6px;padding:13px 0;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+    .profile-menu-uid code{overflow-wrap:anywhere;color:var(--paper);font:11px ui-monospace,Consolas,monospace;letter-spacing:0;text-transform:none}
+    .profile-menu .signout-button{width:100%}
+
+    .hero{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;padding:44px 0 28px;animation:arrive .4s ease-out both}
+    h1{margin:0;font:900 clamp(48px,9vw,90px)/.85 var(--display);text-transform:uppercase;color:#f7dc8d;background:linear-gradient(110deg,#fff0b8 0%,#f3c75e 52%,#c98d20 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .hero-copy{max-width:480px;margin:14px 0 0;color:var(--muted);line-height:1.6}
+    .hero-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+
+    .timers-strip{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+    .timer-pill{padding:10px 14px;border:1px solid var(--line);border-radius:3px;background:var(--panel)}
+    .timer-pill.treasure-hours{border-color:#f3c75e;background:#f3c75e1c}
+    .timer-pill-label{display:block;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+    .timer-pill-val{display:block;margin-top:2px;font:800 24px/1.05 var(--display);color:var(--lime);font-variant-numeric:tabular-nums}
+
+    .refresh{display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700;text-decoration:none}
+    .refresh:hover{border-color:var(--lime);background:var(--soft)}
+
+    .stats-wrap{display:flex;align-items:stretch;gap:10px;margin-bottom:24px}
+    .session-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1;border:1px solid var(--line);background:var(--panel)}
+    .session-stat{padding:14px 16px;min-width:0}
+    .session-stat+.session-stat{border-left:1px solid var(--line)}
+    .session-stat-label{display:block;margin-bottom:5px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .session-stat-value{color:var(--lime);font:800 28px/1 var(--display)}
+
+    .treasures-panel{border:1px solid var(--line);background:var(--panel);padding:14px 16px;margin-bottom:24px}
+    .treasures-heading{margin:0 0 12px;font:800 18px/1 var(--display);letter-spacing:.8px;text-transform:uppercase;color:var(--lime)}
+    .treasure-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+    .treasure-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ink)}
+    .treasure-card img{width:48px;height:48px;object-fit:contain}
+    .treasure-qty{font:800 22px/1 var(--display);color:var(--lime)}
+
+    .board{border:1px solid var(--line);background:var(--panel);animation:arrive .56s .12s ease-out both;overflow:hidden}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+    .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+    .tabs{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:3px;background:var(--ink)}
+    .tab{min-height:30px;padding:0 10px;border:0;border-radius:2px;background:transparent;color:var(--muted);cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap}
+    .tab[aria-pressed=true]{background:var(--soft);color:var(--lime)}
+    .pirate-toolbar-btn{height:38px;padding:0 12px;border:1px solid var(--lime);border-radius:3px;background:#f3c75e24;color:var(--lime);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+
+    .search-wrap{position:relative;flex:1;min-width:150px;max-width:240px}
+    .search-icon{position:absolute;top:50%;left:10px;width:14px;height:14px;transform:translateY(-50%);fill:none;stroke:var(--muted);stroke-width:1.8;pointer-events:none;z-index:1}
+    .search{width:100%;height:38px;padding:0 10px 0 32px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);font-size:12px}
+    .search::placeholder{color:#9e8d66}
+
+    .columns,.entry{display:grid;grid-template-columns:56px minmax(0,1.6fr) minmax(0,1fr) 105px;align-items:center;column-gap:12px}
+    .columns{min-height:36px;padding:0 16px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+    .columns span:last-child{text-align:right}
+    .entry{min-height:74px;padding:10px 16px;border-top:1px solid var(--line);transition:background .13s}
+    .entry:hover{background:var(--soft)}
+    .entry[data-place="1"]{--medal:#ffe184;--medal-wash:#f3c75e38}
+    .entry[data-place="2"]{--medal:#e2e8f0;--medal-wash:#e2e8f028}
+    .entry[data-place="3"]{--medal:#e6a36c;--medal-wash:#e6a36c2e}
+    .entry[data-place]{background:linear-gradient(90deg,var(--medal-wash),transparent 78%);box-shadow:inset 3px 0 var(--medal)}
+    .entry[data-place]:hover{background:linear-gradient(90deg,var(--medal-wash),var(--medal-wash) 78%)}
+    .entry[data-place] .rank,.entry[data-place] .elims{color:var(--medal)}
+    .rank{color:var(--muted);font:800 24px var(--display)}
+    .entry:first-child .rank{color:var(--lime)}
+
+    .player{display:flex;min-width:0;align-items:center;gap:12px;width:100%}
+    .avatar{position:relative;display:grid;width:44px;height:44px;flex:0 0 44px;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--lime);font:800 18px var(--display);text-transform:uppercase}
+    .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    .copy{min-width:0;flex:1}
+    .name{overflow:hidden;font-size:14px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+    .name-line{display:flex;min-width:0;align-items:center;gap:7px}
+    .participation-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#5bf28c;box-shadow:0 0 7px #5bf28c,0 0 14px #28d96c99}
+    .participation-dot.inactive{background:#7d6f52;box-shadow:none}
+    .character-col{overflow:hidden;color:var(--muted);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+    .elims{color:var(--lime);font:800 25px var(--display);text-align:right;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;column-gap:6px}
+    .elims small{display:none;color:var(--muted);font:600 10px var(--body)}
+
+    .empty{display:none;padding:48px 20px;color:var(--muted);text-align:center}
+    .empty strong{display:block;margin-bottom:5px;color:var(--paper);font:800 24px var(--display);text-transform:uppercase}
+    .footer{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:14px 2px 28px;color:var(--muted);font-size:11px}
+    .footer a{color:var(--muted);text-underline-offset:3px}.footer a:hover{color:var(--paper)}
+
+    .access-panel{margin-bottom:28px;padding:22px;border:1px solid var(--line);background:var(--panel)}
+    .access-panel h2{margin:0 0 10px;font:800 24px var(--display);text-transform:uppercase}
+    .access-message{margin:0 0 16px;color:var(--muted);line-height:1.55}
+    .access-button{display:inline-flex;min-height:40px;align-items:center;justify-content:center;gap:9px;padding:0 14px;border:1px solid var(--line);border-radius:3px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700}
+    .access-button.primary{border-color:var(--lime);background:var(--lime);color:var(--ink)}
+
+    .player-trigger{width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+    .player-trigger:hover .name{text-decoration:underline;text-decoration-color:var(--lime);text-underline-offset:3px}
+
+    .profile-identity{display:flex;align-items:center;gap:13px;margin:0 0 16px}
+    .profile-avatar{width:58px;height:58px;flex:0 0 58px;border:1px solid var(--line);border-radius:3px;object-fit:cover;background:var(--ink)}
+    .profile-loading{min-height:128px;display:flex;align-items:center;justify-content:center}
+
+    dialog{position:fixed;z-index:40;width:min(560px,calc(100% - 28px));max-height:min(86vh,780px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--paper);box-shadow:0 22px 70px #000d}
+    dialog::backdrop{background:#0b0804cc;backdrop-filter:blur(4px)}
+    .dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+    .dialog-heading h2{margin:0;font:800 27px/1 var(--display);text-transform:uppercase}
+    .dialog-close{width:34px;height:34px;flex:0 0 34px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);cursor:pointer;font-size:18px}
+    .dialog-copy{margin:0 0 14px;color:var(--muted);line-height:1.55}
+
+    .challenge-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+    .challenge-form{display:grid;gap:14px}
+    .form-section{padding:12px 14px;border:1px solid var(--line);border-radius:3px;background:var(--ink);display:grid;gap:11px}
+    .form-section-title{font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--lime);margin:0}
+    .challenge-form label{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}
+    .challenge-form input[type="text"],.challenge-form input[type="number"],.challenge-form select{width:100%;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--paper);font-size:13px}
+    .challenge-form input:disabled{opacity:.45;cursor:not-allowed}
+    .checkbox-row{display:flex!important;align-items:center;gap:9px;cursor:pointer;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--paper)!important}
+    .checkbox-row input[type="checkbox"]{width:17px;height:17px;accent-color:var(--lime);margin:0}
+    .points-preview{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--lime);border-radius:3px;background:#f3c75e1c;font-weight:700}
+
+    .challenge-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+    .challenge-button{min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:3px;background:var(--soft);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700}
+    .challenge-button:hover{border-color:var(--lime)}
+    .challenge-button.primary{border-color:var(--lime);background:var(--lime);color:var(--ink)}
+    .challenge-button.danger{border-color:#ff795b80;background:#ff795b20;color:#ff9c87}
+
+    .challenge-card{padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--ink);margin-bottom:12px;display:grid;gap:10px}
+    .challenge-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+    .challenge-card-title{margin:0;font-size:16px;font-weight:700;color:var(--lime)}
+    .challenge-card-meta{margin:3px 0 0;font-size:11px;color:var(--muted)}
+    .challenge-badges{display:flex;flex-wrap:wrap;gap:6px}
+    .challenge-badge{padding:3px 8px;border-radius:3px;border:1px solid var(--line);background:var(--panel);font-size:11px;font-weight:700;color:var(--paper)}
+    .challenge-badge.highlight{border-color:#f3c75e88;background:#f3c75e1c;color:var(--lime)}
+    .challenge-players{display:grid;gap:8px}
+    .challenge-player-row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:3px;background:var(--panel);border:1px solid #f3c75e24}
+    .challenge-p-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:12px;overflow:hidden}
+    .challenge-p-avatar img{width:100%;height:100%;object-fit:cover}
+    .challenge-p-bar-track{height:6px;border-radius:999px;background:var(--ink);overflow:hidden;margin-top:5px}
+    .challenge-p-bar-fill{height:100%;background:var(--lime);transition:width .25s ease}
+    .challenge-p-bar-fill.completed{background:#3dd68c}
+    .challenge-p-bar-fill.failed{background:#ff795b}
+    .challenge-status-pill{padding:2px 7px;border-radius:3px;font-size:10px;font-weight:800;text-transform:uppercase;background:var(--soft);color:var(--muted)}
+    .challenge-status-pill.active,.challenge-status-pill.open{background:#f3c75e2b;color:var(--lime)}
+    .challenge-status-pill.completed{background:#3dd68c26;color:#7df2b8}
+    .challenge-status-pill.failed,.challenge-status-pill.denied,.challenge-status-pill.abandoned,.challenge-status-pill.expired{background:#ff795b24;color:#ff9c87}
+    .challenge-status-pill.pending,.challenge-status-pill.waiting{background:#e8bb4926;color:#f5d06e}
+
+    .finished-dropdown{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+    .finished-dropdown-btn{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);cursor:pointer;font-size:12px;font-weight:700}
+
+    .challenge-toast{position:fixed;z-index:2147483647;right:18px;bottom:18px;width:min(360px,calc(100vw - 32px));padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:3px;background:var(--panel);box-shadow:0 14px 38px #000d;color:var(--paper);line-height:1.45;pointer-events:auto}
+    .badge-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--lime);color:var(--ink);font-size:10px;font-weight:800}
+
+    @keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    @media (max-width: 680px) {
+      .hero{grid-template-columns:1fr;padding:32px 0 24px}
+      .columns,.entry{grid-template-columns:40px minmax(0,1fr) 76px;column-gap:8px;padding-left:12px;padding-right:12px}
+      .columns #col-char-mvp,.character-col{display:none}
+      .avatar{width:38px;height:38px;flex-basis:38px}
+      .rank{font-size:20px}
+      .elims{font-size:21px}
+      .session-stat{padding:10px 10px}
+      .session-stat-label{font-size:9px}
+      .session-stat-value{font-size:22px}
+      .search-wrap{max-width:100%;flex-basis:100%}
+    }
   </style>
 </head>
 <body>
   <div class="page">
     <header class="topbar">
-      <div class="brand"><img src="icon.png" alt=""><span>Pirate Token Hunt</span></div>
-      <div class="nav-actions">
-        <span id="user-badge" style="color:var(--muted);font-size:12px;font-weight:700" hidden></span>
-        <button class="btn blue" id="open-hunt-challenge" type="button" hidden>+ Hunt Challenge</button>
-        <a class="btn" href="index.html">Leaderboard</a>
-        <a class="btn" id="admin-link" href="admin.html" hidden>Data Control</a>
-        <button class="btn primary" id="google-signin" type="button"><img src="google.svg" alt="" width="18" height="18"><span>Continue with Google</span></button>
-        <button class="btn primary" id="discord-signin" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><img src="discord.svg" alt="" width="18" height="18"><span>Continue with Discord</span></button>
-        <button class="btn" id="signout-btn" type="button" hidden>Sign out</button>
+      <div class="brand"><img src="icon.png" alt=""></div>
+      <div class="account-profile" id="account-profile" hidden>
+        <a class="refresh" id="admin-link" href="admin.html" style="min-height:34px;padding:0 11px;font-size:11px;text-decoration:none" hidden>Admin Panel</a>
+        <button class="account-trigger" id="account-trigger" type="button" aria-haspopup="true" aria-expanded="false">
+          <span id="account-greeting"></span>
+          <img id="account-photo" alt="" hidden>
+        </button>
+        <div class="profile-menu" id="account-menu" role="menu" hidden>
+          <div class="profile-menu-identity" id="profile-menu-identity">
+            <img id="menu-photo" alt="" hidden>
+            <div><span class="profile-menu-name" id="menu-name"></span><span class="profile-menu-email" id="menu-email"></span></div>
+          </div>
+          <div class="profile-menu-uid"><span>User ID / Discord ID</span><code id="menu-uid"></code></div>
+          <button class="access-button signout-button" type="button" role="menuitem">Sign out</button>
+        </div>
       </div>
     </header>
 
-    <section class="hero">
-      <h1>Pirate Token Hunt</h1>
-      <p class="hero-copy">Live Fortnite hunt standings, wins/losses, elapsed hunt time, and collected treasure items.</p>
-    </section>
-
-    <div class="panel" id="signin-gate">
-      <h2 style="margin:0 0 8px;font:800 24px/1 var(--display);text-transform:uppercase">Sign in Required</h2>
-      <p style="margin:0;color:var(--muted)">Sign in with your approved Google or Discord account to view Pirate Token Hunt standings and challenges.</p>
-    </div>
-
-    <main id="hunt-app" hidden>
-      <section class="stats">
-        <div class="stat"><span class="stat-label">Hunt Elims</span><span class="stat-value gold" id="fn-elims">0</span></div>
-        <div class="stat"><span class="stat-label">Hunt Wins</span><span class="stat-value win" id="fn-wins">0</span></div>
-        <div class="stat"><span class="stat-label">Hunt Losses</span><span class="stat-value loss" id="fn-losses">0</span></div>
-        <div class="stat"><span class="stat-label">Hunt Elapsed</span><span class="stat-value" id="fn-elapsed">--:--:--</span></div>
-      </section>
-
-      <section class="panel" id="treasures-panel" hidden>
-        <h2 style="margin:0 0 12px;font:800 22px/1 var(--display);text-transform:uppercase;color:#f4d57e">Collected Treasure</h2>
-        <div class="treasures-grid" id="treasures-grid"></div>
-      </section>
-
-      <section class="panel" style="padding:0;overflow:hidden">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Player</th>
-                <th>Status</th>
-                <th>Elims</th>
-              </tr>
-            </thead>
-            <tbody id="fn-rows"></tbody>
-          </table>
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title">Pirate Token<br>Hunt</h1>
+          <p class="hero-copy">Track Pirate Hunt eliminations, treasure chests, and live countdowns.</p>
+          <div class="timers-strip">
+            <div class="timer-pill">
+              <span class="timer-pill-label">Hunt Uptime</span>
+              <span class="timer-pill-val" id="hunt-uptime">--:--:--</span>
+            </div>
+            <div class="timer-pill treasure-hours" id="treasure-hours-box" hidden>
+              <span class="timer-pill-label">Treasure Hours Remaining</span>
+              <span class="timer-pill-val" id="treasure-hours-countdown">--:--:--</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions" id="hero-actions" hidden>
+          <button class="refresh" id="challenge-center" type="button" hidden>Challenges <span class="badge-count" id="challenge-badge" hidden>0</span></button>
         </div>
       </section>
+
+      <section class="access-panel" id="access-panel" aria-labelledby="access-heading">
+        <div id="login-state">
+          <h2 id="access-heading">Sign in</h2>
+          <p class="access-message" id="access-message" hidden></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="access-button primary" id="google-signin" type="button"><span>Continue with Google</span></button>
+            <button class="access-button primary" id="discord-signin" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><span>Continue with Discord</span></button>
+          </div>
+        </div>
+        <div class="access-denied" id="denied-state" hidden>
+          <h2>Access denied</h2>
+          <p>Please contact TGG for help.</p>
+          <button class="access-button signout-button" type="button">Sign out</button>
+        </div>
+      </section>
+
+      <div class="member-content" id="member-content" hidden>
+        <div class="stats-wrap">
+          <section class="session-stats" aria-label="Hunt statistics" aria-live="polite">
+            <div class="session-stat"><span class="session-stat-label">Hunt Eliminations</span><strong class="session-stat-value" id="hunt-eliminations">--</strong></div>
+            <div class="session-stat"><span class="session-stat-label">Hunt Wins</span><strong class="session-stat-value" id="hunt-wins">--</strong></div>
+            <div class="session-stat"><span class="session-stat-label">Hunt Losses</span><strong class="session-stat-value" id="hunt-losses">--</strong></div>
+          </section>
+        </div>
+
+        <section class="treasures-panel" id="treasures-panel" hidden>
+          <h2 class="treasures-heading">Active Treasures</h2>
+          <div class="treasure-grid" id="treasure-grid"></div>
+        </section>
+
+        <section class="board" aria-label="Fortnite elimination standings">
+          <div class="toolbar">
+            <div class="controls">
+              <a class="pirate-toolbar-btn" href="index.html">Main Leaderboard</a>
+              <span class="pirate-toolbar-btn" aria-current="page">Pirate Hunt</span>
+              <div class="tabs" role="group" aria-label="Filter players">
+                <button class="tab" type="button" data-filter="all" aria-pressed="true">All Players</button>
+                <button class="tab" type="button" data-filter="active" aria-pressed="false">Online Now</button>
+              </div>
+              <label class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"/><path d="m13 13 4 4"/></svg>
+                <input class="search" id="search" type="search" placeholder="Find a player" aria-label="Find a player">
+              </label>
+            </div>
+          </div>
+          <div class="columns" aria-hidden="true"><span id="col-place">Place</span><span>Player</span><span id="col-char-mvp"></span><span>Eliminations</span></div>
+          <div id="leaderboard" aria-live="polite"></div>
+          <div class="empty" id="empty"><strong>No players found</strong><span>Try another name or change the filter.</span></div>
+        </section>
+
+        <footer class="footer">
+          <a href="privacy.html">Privacy Policy</a>
+          <span>Powered by Tech Guy Graphics</span>
+        </footer>
+      </div>
     </main>
   </div>
 
-  <dialog class="challenge-dialog" id="hunt-challenge-dialog">
-    <form class="challenge-dialog-body" id="hunt-challenge-form">
-      <div class="challenge-dialog-head" style="margin:-18px -18px 0;padding:15px 18px">
-        <h2>Create Hunt Challenge</h2>
-        <button class="challenge-close" id="hunt-challenge-close" type="button">×</button>
+  <!-- Incoming Challenge Center-Screen Popup -->
+  <dialog id="incoming-challenge-dialog">
+    <div class="dialog-heading"><h2 id="incoming-title">Incoming Challenge!</h2><button class="dialog-close" type="button" data-close-dialog>×</button></div>
+    <p class="dialog-copy" id="incoming-desc"></p>
+    <div style="padding:12px;background:var(--ink);border:1px solid var(--line);border-radius:3px;margin-bottom:14px;font-size:13px" id="incoming-details"></div>
+    <div class="challenge-actions">
+      <button class="challenge-button primary" id="incoming-accept-btn" type="button">Accept Challenge</button>
+      <button class="challenge-button danger" id="incoming-deny-btn" type="button">Deny</button>
+    </div>
+  </dialog>
+
+  <!-- Player Profile Modal -->
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <div class="dialog-heading"><h2 id="profile-title">Player Profile</h2><button class="dialog-close" type="button" data-close-dialog>×</button></div>
+    <div class="profile-identity"><img class="profile-avatar" id="profile-avatar" alt=""><p class="dialog-copy" id="profile-name">Loading profile…</p></div>
+    <div class="login-loading profile-loading" id="profile-loading" role="status"><span>Loading player stats…</span></div>
+    <div class="profile-summary" id="profile-summary" hidden>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div style="padding:12px;background:var(--ink);border:1px solid var(--line)"><span>Overall Eliminations</span><br><strong id="profile-eliminations" style="font:800 26px var(--display);color:var(--lime)">--</strong></div>
+        <div style="padding:12px;background:var(--ink);border:1px solid var(--line)"><span>Challenge Points</span><br><strong id="profile-points" style="font:800 26px var(--display);color:var(--lime)">--</strong></div>
       </div>
+    </div>
+    <div class="challenge-actions profile-actions" id="profile-actions" hidden>
+      <button class="challenge-button primary" id="profile-challenge" type="button">Challenge</button>
+      <button class="challenge-button primary" id="profile-1v1" type="button">1v1</button>
+    </div>
+    <div class="challenge-actions"><button class="challenge-button" type="button" data-close-dialog>Close</button></div>
+  </dialog>
+
+  <!-- Create Challenge Modal -->
+  <dialog id="challenge-dialog" class="challenge-dialog" aria-labelledby="challenge-title">
+    <div class="dialog-heading"><h2 id="challenge-title">Create Challenge</h2><button class="dialog-close" type="button" data-close-dialog>×</button></div>
+    <p class="dialog-copy" id="challenge-target"></p>
+    <form class="challenge-form" id="challenge-form">
+      <label id="target-user-section" hidden>
+        Select player to challenge
+        <select id="challenge-target-select"></select>
+      </label>
+
+      <label>Challenge title<input id="challenge-name" name="title" type="text" maxlength="60" required placeholder="Most eliminations wins"></label>
+
       <div class="form-section">
-        <p class="form-section-title">1. Challenge & Goal</p>
-        <label>Title <input id="hc-title" type="text" maxlength="60" required placeholder="e.g. Treasure Rush"></label>
-        <label>Eliminations Goal <input id="hc-elims" type="number" inputmode="numeric" min="1" max="1000" required value="10"></label>
-        <label>Time Limit (Minutes) <input id="hc-mins" type="number" inputmode="numeric" min="1" max="1440" required value="30"></label>
-        <label class="checkbox-row"><input id="hc-no-time" type="checkbox"><span>No time limit</span></label>
-        <label class="checkbox-row"><input id="hc-match-end" type="checkbox"><span>Must complete before match ends</span></label>
-        <label>Max Deaths Allowed <input id="hc-max-deaths" type="number" inputmode="numeric" min="0" max="999" placeholder="Optional"></label>
-      </div>
-      <div class="form-section">
-        <p class="form-section-title">2. Rocket League & Rainbow Six Siege Parameters</p>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-          <label>Assists <input id="hc-assists" type="number" inputmode="numeric" min="0" max="500" placeholder="0"></label>
-          <label>Saves <input id="hc-saves" type="number" inputmode="numeric" min="0" max="500" placeholder="0"></label>
-          <label>Shots on Goal <input id="hc-shots" type="number" inputmode="numeric" min="0" max="1000" placeholder="0"></label>
-        </div>
-        <label>Weapon Type (Siege)
-          <select id="hc-weapon-type">
-            <option value="">Any Weapon</option>
-            <option value="assault_rifle">Assault Rifle</option>
-            <option value="submachine_gun">Submachine Gun</option>
-            <option value="shotgun">Shotgun</option>
-            <option value="marksman_rifle">Marksman Rifle</option>
-            <option value="light_machine_gun">Light Machine Gun</option>
-            <option value="sniper_rifle">Sniper Rifle</option>
-            <option value="handgun">Handgun</option>
-            <option value="machine_pistol">Machine Pistol</option>
-            <option value="hand_cannon">Hand Cannon</option>
-            <option value="ballistic_shield">Ballistic Shield</option>
-          </select>
+        <p class="form-section-title">1. Eliminations & Deaths</p>
+        <label>Eliminations required
+          <input id="challenge-eliminations" name="eliminations" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="1000" step="1" value="10" required>
         </label>
-        <label>Max Rounds (Siege) <input id="hc-max-rounds" type="number" inputmode="numeric" min="1" max="50" placeholder="Optional round limit"></label>
-        <label class="checkbox-row"><input id="hc-headshot" type="checkbox"><span>Headshot eliminations (Siege bonus points)</span></label>
+        <label>Max deaths allowed (optional)
+          <input id="challenge-max-deaths" name="maxDeaths" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" step="1" placeholder="Leave blank for unlimited">
+        </label>
       </div>
-      <div class="challenge-points-preview">
-        <span class="challenge-points-label">Calculated Challenge Reward</span>
-        <span class="challenge-points-value" id="hc-points-preview">+0 pts</span>
+
+      <div class="form-section" id="character-requirement-section" hidden>
+        <p class="form-section-title">2. Character Requirement (Individual Only)</p>
+        <label>Required character / hero name (optional)
+          <input id="challenge-character" name="characterRequirement" type="text" maxlength="40" placeholder="e.g. Tracer">
+        </label>
       </div>
-      <p class="challenge-dialog-error" id="hc-error" hidden></p>
-      <div class="challenge-dialog-actions">
-        <button class="btn" id="hc-cancel" type="button">Cancel</button>
-        <button class="btn blue" id="hc-submit" type="submit">Create Challenge</button>
+
+      <div class="form-section">
+        <p class="form-section-title">3. Time & Match Constraints</p>
+        <label id="time-limit-field">Time limit in minutes
+          <input id="challenge-time" name="timeLimitMinutes" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="1440" step="1" value="30" required>
+        </label>
+        <label class="checkbox-row">
+          <input id="challenge-no-time" type="checkbox">
+          <span>No time limit</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="challenge-require-end" type="checkbox">
+          <span>Must complete before match ends</span>
+        </label>
+      </div>
+
+      <div class="points-preview">
+        <span>Estimated Challenge Reward</span>
+        <strong id="challenge-points-preview" style="color:var(--lime);font:800 22px var(--display)">20 PTS</strong>
+      </div>
+
+      <div class="challenge-actions">
+        <button class="challenge-button primary" type="submit" id="send-challenge">Send Challenge</button>
+        <button class="challenge-button" type="button" data-close-dialog>Cancel</button>
       </div>
     </form>
   </dialog>
 
-  <div class="challenge-toast" id="toast" hidden></div>
+  <!-- Challenges Center Modal -->
+  <dialog id="challenge-center-dialog" class="challenge-dialog">
+    <div class="dialog-heading">
+      <h2>Challenges</h2>
+      <button class="dialog-close" type="button" data-close-dialog>×</button>
+    </div>
+
+    <div class="challenge-toolbar">
+      <button class="challenge-button primary" id="center-group-challenge-btn" type="button">+ Group Challenge</button>
+      <button class="challenge-button" id="center-individual-challenge-btn" type="button">+ Individual Challenge</button>
+      <button class="challenge-button" id="center-1v1-challenge-btn" type="button">+ 1v1 Challenge</button>
+    </div>
+
+    <div id="challenge-center-list"></div>
+
+    <div class="finished-dropdown" id="finished-challenges-wrap" hidden>
+      <button class="finished-dropdown-btn" id="finished-challenges-toggle" type="button" aria-expanded="false">
+        <span id="finished-challenges-label">Finished Challenges (0)</span>
+        <span id="finished-challenges-arrow">▼</span>
+      </button>
+      <div id="finished-challenges-list" style="margin-top:12px" hidden></div>
+    </div>
+  </dialog>
+
+  <div class="challenge-toast" id="challenge-toast" hidden><strong id="toast-title"></strong> <span id="toast-message"></span></div>
 
   <script type="module">
     import {
       auth, db, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, signOut,
-      ref, onValue, startDiscordOAuth, extractDiscordTokenFromUrl, getUserRecord, getUserRecordByDiscordId,
-      syncDiscordProfileToFirebase, normalizeRowsFromBoard, runFirebaseChallengeAction, startChallengeTracker,
-      calculateChallengePoints
+      onDisconnect, onValue, ref, set,
+      startDiscordOAuth, extractDiscordTokenFromUrl, calculateChallengePoints,
+      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, getAllUsers,
+      normalizeRowsFromBoard, runFirebaseChallengeAction, startChallengeTracker
     } from "./firebase-bridge.js";
 
-    const esc = (v) => String(v ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/"/g, "&quot;")
-  .replace(/'/g, "&#39;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;");
+    const state = {
+      players: [], filter: "all", query: "", authorized: false, isAdmin: false,
+      user: null, userRecord: null, actorId: "", challenges: {}, profileTarget: null,
+      challengeMode: "individual", promptedChallenges: new Set(), incomingChallengeId: null,
+      huntStartTime: "", treasureHoursEnabled: false, treasureHoursEndTime: ""
+    };
 
-    const num = (v) => { const n = Number.parseInt(String(v ?? "").replace(/,/g, ""), 10); return Number.isFinite(n) ? n : 0; };
+    const esc = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;") // or &apos;
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
-    let currentUser = null, currentUserRecord = null, huntStartTime = "", listenersBound = false;
-    const toastEl = document.querySelector("#toast");
 
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.hidden = false;
-      clearTimeout(toastEl._t);
-      toastEl._t = setTimeout(() => { toastEl.hidden = true; }, 4000);
-    }
+    const list = document.querySelector("#leaderboard"), empty = document.querySelector("#empty");
+    const heroActions = document.querySelector("#hero-actions"), challengeCenterButton = document.querySelector("#challenge-center");
+    const adminLink = document.querySelector("#admin-link");
+    const accountProfile = document.querySelector("#account-profile"), accountTrigger = document.querySelector("#account-trigger"), accountMenu = document.querySelector("#account-menu");
 
-    function updateHuntPreview() {
-      const pts = calculateChallengePoints({
-        eliminations: document.querySelector("#hc-elims").value,
-        timeLimitMinutes: document.querySelector("#hc-mins").value,
-        noTimeLimit: document.querySelector("#hc-no-time").checked,
-        requireMatchEnd: document.querySelector("#hc-match-end").checked,
-        maxDeaths: document.querySelector("#hc-max-deaths").value,
-        assists: document.querySelector("#hc-assists").value,
-        saves: document.querySelector("#hc-saves").value,
-        shots: document.querySelector("#hc-shots").value,
-        weaponType: document.querySelector("#hc-weapon-type").value,
-        headshot: document.querySelector("#hc-headshot").checked,
-        maxRounds: document.querySelector("#hc-max-rounds").value
-      });
-      document.querySelector("#hc-points-preview").textContent = `+${pts.toLocaleString()} pts`;
-    }
+    let unsubscribeLeaderboard = null, unsubscribeHunt = null, unsubscribePresence = null, unsubscribeChallenges = null, presenceHeartbeat = null;
 
-    [
-      "#hc-elims", "#hc-mins", "#hc-no-time", "#hc-match-end", "#hc-max-deaths",
-      "#hc-assists", "#hc-saves", "#hc-shots", "#hc-weapon-type", "#hc-max-rounds", "#hc-headshot"
-    ].forEach(sel => {
-      document.querySelector(sel)?.addEventListener("input", updateHuntPreview);
-      document.querySelector(sel)?.addEventListener("change", updateHuntPreview);
-    });
+    function number(value) { const parsed = Number.parseInt(String(value ?? "").replace(/,/g, ""), 10); return Number.isFinite(parsed) ? parsed : 0; }
 
     function parseEtDateTime(str) {
       const m = String(str || "").trim().match(/^(\d{2}):(\d{2}):(\d{2})\s+(\d{2})\/(\d{2})\/(\d{2})$/);
       if (!m) return null;
       const [, hh, mm, ss, dd, mo, yy] = m;
+      // EST is UTC-5 (adjust if EDT is needed)
       return Date.UTC(2000 + Number(yy), Number(mo) - 1, Number(dd), Number(hh) + 5, Number(mm), Number(ss));
     }
 
+    function formatDuration(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const h = String(Math.floor(s / 3600)).padStart(2, "0");
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const sec = String(s % 60).padStart(2, "0");
+      return `${h}:${m}:${sec}`;
+    }
+
     setInterval(() => {
-      const el = document.querySelector("#fn-elapsed");
-      if (!huntStartTime) { el.textContent = "--:--:--"; return; }
-      const startMs = parseEtDateTime(huntStartTime);
-      if (!startMs) { el.textContent = huntStartTime; return; }
-      const sec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      el.textContent = `${h}:${m}:${s}`;
+      const uptimeEl = document.querySelector("#hunt-uptime");
+      const startMs = parseEtDateTime(state.huntStartTime);
+      uptimeEl.textContent = startMs ? formatDuration((Date.now() - startMs) / 1000) : (state.huntStartTime || "--:--:--");
+
+      const thBox = document.querySelector("#treasure-hours-box");
+      const thCountdownEl = document.querySelector("#treasure-hours-countdown");
+      const endMs = parseEtDateTime(state.treasureHoursEndTime);
+      if (state.treasureHoursEnabled && endMs) {
+        thBox.hidden = false;
+        const remSec = Math.floor((endMs - Date.now()) / 1000);
+        thCountdownEl.textContent = remSec > 0 ? formatDuration(remSec) : "00:00:00 (Ended)";
+      } else {
+        thBox.hidden = true;
+      }
     }, 1000);
 
-    function bindHuntListeners() {
-      if (listenersBound) return;
-      listenersBound = true;
-      startChallengeTracker();
-
-      onValue(ref(db, "session/fortnite"), (snap) => {
-        const fn = snap.val() || {};
-        document.querySelector("#fn-elims").textContent = num(fn.eliminations).toLocaleString();
-        document.querySelector("#fn-wins").textContent = num(fn.wins).toLocaleString();
-        document.querySelector("#fn-losses").textContent = num(fn.losses).toLocaleString();
-        huntStartTime = String(fn.startTime || "").trim();
-      });
-
-      onValue(ref(db, "leaderboards"), (snap) => {
-        const boards = snap.val() || {};
-        const fnBoard = boards["1405013164"] || Object.values(boards).find(b => String(b?.name || "").trim().toLowerCase() === "fortnite");
-        if (!fnBoard) return;
-
-        const treasures = Array.isArray(fnBoard.treasures) ? fnBoard.treasures.filter(t => t && num(t.quantity) > 0 && t.icon) : [];
-        const tPanel = document.querySelector("#treasures-panel");
-        const tGrid = document.querySelector("#treasures-grid");
-        tPanel.hidden = treasures.length === 0;
-        tGrid.replaceChildren(...treasures.map(t => {
-          const card = document.createElement("div");
-          card.className = "treasure-card";
-          card.innerHTML = `<img src="${esc(t.icon)}" alt=""><span>×${num(t.quantity).toLocaleString()}</span>`;
-          return card;
-        }));
-
-        const rows = normalizeRowsFromBoard(fnBoard)
-          .map((r, idx) => ({
-            image: String(r[0] || "").trim(),
-            elims: num(r[1]),
-            name: String(r[2] || r[3] || "").trim(),
-            online: r[5] === true || String(r[5]).toLowerCase() === "true",
-            placement: num(r[6]) || (idx + 1)
-          }))
-          .filter(p => p.name)
-          .sort((a, b) => a.placement - b.placement || b.elims - a.elims);
-
-        document.querySelector("#fn-rows").replaceChildren(...rows.map(p => {
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td class="rank">${p.placement}</td>
-            <td><div class="player"><div class="avatar"><span>${esc(p.name.slice(0, 1) || "?")}</span></div><strong>${esc(p.name)}</strong></div></td>
-            <td><span class="presence ${p.online ? "online" : ""}"><i></i><span>${p.online ? "Online" : "Offline"}</span></span></td>
-            <td class="elims">${p.elims.toLocaleString()}</td>
-          `;
-          if (p.image) {
-            const img = document.createElement("img");
-            img.src = p.image;
-            img.alt = "";
-            img.referrerPolicy = "no-referrer";
-            img.addEventListener("load", () => tr.querySelector(".avatar span")?.remove(), { once: true });
-            tr.querySelector(".avatar").append(img);
-          }
-          return tr;
-        }));
-      });
+    function formatCreatedDateTime(ts) {
+      if (!ts) return "Unknown time";
+      return new Intl.DateTimeFormat("en-US", {
+        month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
+      }).format(new Date(Number(ts)));
     }
 
-    async function applySession(user) {
-      const discordId = localStorage.getItem("discordId");
-      let rec = null;
-      if (discordId) {
-        if (!user) await signInAnonymously(auth).catch(() => {});
-        rec = await getUserRecordByDiscordId(discordId);
-      } else if (user && !user.isAnonymous) {
-        rec = await getUserRecord(user.uid);
-      }
+    const timeInput = document.querySelector("#challenge-time");
+    const noTimeCheckbox = document.querySelector("#challenge-no-time");
+    const matchEndCheckbox = document.querySelector("#challenge-require-end");
 
-      const signedIn = Boolean(rec);
-      currentUserRecord = rec;
-      document.querySelector("#signin-gate").hidden = signedIn;
-      document.querySelector("#hunt-app").hidden = !signedIn;
-      document.querySelector("#google-signin").hidden = signedIn;
-      document.querySelector("#discord-signin").hidden = signedIn;
-      document.querySelector("#signout-btn").hidden = !signedIn;
-      document.querySelector("#open-hunt-challenge").hidden = !signedIn;
-      document.querySelector("#admin-link").hidden = !(rec && rec.isAdmin === true);
-
-      const badge = document.querySelector("#user-badge");
-      if (signedIn) {
-        badge.textContent = `Hi, ${rec.leaderboardName || "Player"} (${Number(rec.challengePoints) || 0} pts)`;
-        badge.hidden = false;
-        bindHuntListeners();
+    function syncTimeConstraintControls() {
+      if (matchEndCheckbox.checked) {
+        noTimeCheckbox.checked = false;
+        noTimeCheckbox.disabled = true;
+        timeInput.disabled = true;
+        timeInput.required = false;
       } else {
-        badge.hidden = true;
+        noTimeCheckbox.disabled = false;
+        timeInput.disabled = noTimeCheckbox.checked;
+        timeInput.required = !noTimeCheckbox.checked;
       }
+      updatePointsPreview();
     }
 
-    document.querySelector("#google-signin").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider()));
+    noTimeCheckbox.addEventListener("change", syncTimeConstraintControls);
+    matchEndCheckbox.addEventListener("change", syncTimeConstraintControls);
+    document.querySelector("#challenge-character").addEventListener("input", updatePointsPreview);
+    document.querySelector("#challenge-eliminations").addEventListener("input", updatePointsPreview);
+    document.querySelector("#challenge-max-deaths").addEventListener("input", updatePointsPreview);
+    timeInput.addEventListener("input", updatePointsPreview);
+
+    function updatePointsPreview() {
+      const charReq = state.challengeMode === "individual" ? document.querySelector("#challenge-character").value : "";
+      const pts = calculateChallengePoints({
+        eliminations: document.querySelector("#challenge-eliminations").value,
+        timeLimitMinutes: timeInput.value,
+        noTimeLimit: noTimeCheckbox.checked,
+        requireMatchEnd: matchEndCheckbox.checked,
+        maxDeaths: document.querySelector("#challenge-max-deaths").value,
+        characterRequirement: charReq
+      });
+      document.querySelector("#challenge-points-preview").textContent = `${pts.toLocaleString()} PTS`;
+    }
+
+    async function bridgeAction(action, payload = {}) {
+      if (!state.userRecord) throw new Error("Not signed in.");
+      return runFirebaseChallengeAction(state.user, state.userRecord, action, payload);
+    }
+
+    function toast(title, message) {
+      const toastBox = document.querySelector("#challenge-toast");
+      document.querySelector("#toast-title").textContent = title;
+      document.querySelector("#toast-message").textContent = message;
+      toastBox.hidden = false;
+      window.clearTimeout(toastBox.dismissTimer);
+      toastBox.dismissTimer = window.setTimeout(() => toastBox.hidden = true, 6000);
+    }
+
+    function startPresence() {
+      if (!state.authorized || !state.actorId) return;
+      if (unsubscribePresence) unsubscribePresence();
+      const connection = ref(db, ".info/connected"), presence = ref(db, `presence/${state.actorId}`);
+      unsubscribePresence = onValue(connection, async snapshot => {
+        if (snapshot.val() !== true) { window.clearInterval(presenceHeartbeat); return; }
+        try {
+          await onDisconnect(presence).remove();
+          const publish = () => set(presence, { online: true, displayName: state.userRecord?.leaderboardName || "Player", lastSeen: Date.now() });
+          await publish();
+          window.clearInterval(presenceHeartbeat);
+          presenceHeartbeat = window.setInterval(() => publish().catch(() => {}), 30000);
+        } catch (error) {}
+      });
+    }
+
+    function stopPresence() {
+      window.clearInterval(presenceHeartbeat);
+      presenceHeartbeat = null;
+      if (unsubscribePresence) { unsubscribePresence(); unsubscribePresence = null; }
+      if (state.actorId) set(ref(db, `presence/${state.actorId}`), null).catch(() => {});
+    }
+
+    async function handleDiscordAuth() {
+      const accessToken = extractDiscordTokenFromUrl();
+      if (!accessToken) return false;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const res = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${accessToken}` } });
+        const data = await res.json();
+        if (data && data.id) {
+          const synced = await syncDiscordProfileToFirebase(data);
+          if (synced) {
+            localStorage.setItem("discordId", data.id);
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+            await initializeUserSession(auth.currentUser);
+            return true;
+          }
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+          document.querySelector("#access-panel").hidden = false;
+          document.querySelector("#denied-state").hidden = false;
+          document.querySelector("#login-state").hidden = true;
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
     document.querySelector("#discord-signin").addEventListener("click", () => startDiscordOAuth());
-    document.querySelector("#signout-btn").addEventListener("click", async () => {
+    document.querySelector("#google-signin").addEventListener("click", async () => {
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert(e.message); }
+    });
+    document.querySelectorAll(".signout-button").forEach(b => b.addEventListener("click", async () => {
       localStorage.removeItem("discordId");
+      stopPresence();
       await signOut(auth);
       window.location.href = "fortnitehunt.html";
+    }));
+
+    function setSignedOutUI() {
+      state.authorized = false;
+      state.userRecord = null;
+      state.actorId = "";
+      heroActions.hidden = true;
+      challengeCenterButton.hidden = true;
+      accountProfile.hidden = true;
+      document.querySelector("#member-content").hidden = true;
+      document.querySelector("#access-panel").hidden = false;
+    }
+
+    async function initializeUserSession(authUser) {
+      stopPresence();
+      let record = null;
+      const storedDiscordId = localStorage.getItem("discordId");
+      if (storedDiscordId) {
+        if (!authUser) await signInAnonymously(auth).catch(() => {});
+        record = await getUserRecordByDiscordId(storedDiscordId);
+      } else if (authUser && !authUser.isAnonymous) {
+        record = await getUserRecord(authUser.uid);
+      }
+      if (!record) { setSignedOutUI(); return; }
+
+      state.user = authUser;
+      state.authorized = true;
+      state.userRecord = record;
+      state.isAdmin = record.isAdmin === true;
+      state.actorId = record.recordKey;
+
+      document.querySelector("#access-panel").hidden = true;
+      document.querySelector("#member-content").hidden = false;
+
+      const dispName = record.leaderboardName || authUser?.displayName || "Player";
+      document.querySelector("#account-greeting").textContent = `Hi, ${dispName}`;
+      document.querySelector("#menu-name").textContent = dispName;
+      document.querySelector("#menu-email").textContent = authUser?.email || `Discord ID: ${record.discordId || "Linked"}`;
+      document.querySelector("#menu-uid").textContent = `UID: ${record.uid || "N/A"} | Discord: ${record.discordId || "N/A"}`;
+
+      const photoUrl = record.profileImageUrl || record.profileImage || authUser?.photoURL;
+      if (photoUrl) {
+        document.querySelector("#account-photo").src = photoUrl;
+        document.querySelector("#menu-photo").src = photoUrl;
+        document.querySelector("#account-photo").hidden = false;
+        document.querySelector("#menu-photo").hidden = false;
+      }
+
+      const menuHeader = document.querySelector("#profile-menu-identity");
+      if (record.discordBannerUrl) {
+        menuHeader.style.backgroundImage = `url('${record.discordBannerUrl}')`;
+        menuHeader.style.backgroundColor = "";
+      } else if (record.discordAccentColor) {
+        menuHeader.style.backgroundImage = "none";
+        menuHeader.style.backgroundColor = record.discordAccentColor;
+      }
+
+      accountProfile.hidden = false;
+      if (adminLink) adminLink.hidden = !state.isAdmin;
+      heroActions.hidden = false;
+      challengeCenterButton.hidden = false;
+
+      startPresence();
+      startChallengeTracker();
+      subscribeToChallenges();
+      subscribeToHuntData();
+    }
+
+    onAuthStateChanged(auth, async (authUser) => {
+      const handled = await handleDiscordAuth();
+      if (!handled) await initializeUserSession(authUser);
     });
 
-    const dialog = document.querySelector("#hunt-challenge-dialog");
-    document.querySelector("#open-hunt-challenge").addEventListener("click", () => {
-      updateHuntPreview();
+    function subscribeToHuntData() {
+      if (unsubscribeHunt) unsubscribeHunt();
+      unsubscribeHunt = onValue(ref(db, "session/fortnite"), (snap) => {
+        const fn = snap.val() || {};
+        document.querySelector("#hunt-eliminations").textContent = number(fn.eliminations).toLocaleString();
+        document.querySelector("#hunt-wins").textContent = number(fn.wins).toLocaleString();
+        document.querySelector("#hunt-losses").textContent = number(fn.losses).toLocaleString();
+        state.huntStartTime = String(fn.startTime || "").trim();
+        state.treasureHoursEnabled = Boolean(fn.treasureHoursEnabled);
+        state.treasureHoursEndTime = String(fn.treasureHoursEndTime || "").trim();
+      });
+
+      if (unsubscribeLeaderboard) unsubscribeLeaderboard();
+      unsubscribeLeaderboard = onValue(ref(db, "leaderboards/1405013164"), (snap) => {
+        const board = snap.val() || {};
+        // Only show treasures with quantity > 0
+        const treasures = (Array.isArray(board.treasures) ? board.treasures : []).filter(t => number(t?.quantity) > 0);
+        const panel = document.querySelector("#treasures-panel");
+        const grid = document.querySelector("#treasure-grid");
+        if (!treasures.length) {
+          panel.hidden = true;
+          grid.innerHTML = "";
+        } else {
+          panel.hidden = false;
+          grid.replaceChildren(...treasures.map(t => {
+            const card = document.createElement("div");
+            card.className = "treasure-card";
+            card.innerHTML = `
+              <img src="${esc(t.icon || "")}" alt="Treasure">
+              <span class="treasure-qty">×${number(t.quantity).toLocaleString()}</span>
+            `;
+            return card;
+          }));
+        }
+
+        const rows = normalizeRowsFromBoard(board);
+        state.players = rows.map(r => ({
+          image: String(r[0] || "").trim(),
+          eliminations: number(r[1]),
+          name: String(r[2] || "").trim(),
+          gameUsername: String(r[3] || "").trim(),
+          character: "",
+          active: Boolean(r[5]),
+          placement: number(r[6])
+        })).filter(p => p.name && p.gameUsername).sort((a, b) => a.placement - b.placement || b.eliminations - a.eliminations);
+        render();
+      });
+    }
+
+    function render() {
+      const query = state.query.toLowerCase();
+      const visible = state.players.filter(p => (state.filter === "all" || p.active) && (!query || p.name.toLowerCase().includes(query)));
+      list.replaceChildren(...visible.map((p, idx) => {
+        const row = document.createElement("article");
+        row.className = "entry";
+        const place = p.placement || idx + 1;
+        if (place <= 3) row.dataset.place = String(place);
+        const initial = esc(p.name.slice(0, 1));
+        row.innerHTML = `
+          <span class="rank">${place}</span>
+          <button class="player player-trigger" type="button">
+            <div class="avatar"><span class="init">${initial}</span></div>
+            <div class="copy">
+              <div class="name-line"><span class="participation-dot${p.active?"":" inactive"}"></span><div class="name">${esc(p.name)}</div></div>
+            </div>
+          </button>
+          <span class="character-col">${esc(p.gameUsername)}</span>
+          <div class="elims"><span>${p.eliminations.toLocaleString()}</span><small>eliminations</small></div>
+        `;
+        if (p.image) {
+          const img = document.createElement("img");
+          img.src = p.image;
+          img.alt = "";
+          img.loading = "lazy";
+          img.addEventListener("error", () => img.remove());
+          row.querySelector(".avatar").append(img);
+        }
+        row.querySelector("button").addEventListener("click", () => openPlayerProfile(p));
+        return row;
+      }));
+      empty.style.display = visible.length ? "none" : "block";
+    }
+
+    async function openPlayerProfile(player) {
+      const dialog = document.querySelector("#profile-dialog");
+      document.querySelector("#profile-name").textContent = player.name;
+      document.querySelector("#profile-avatar").src = player.image || "";
+      document.querySelector("#profile-loading").hidden = false;
+      document.querySelector("#profile-summary").hidden = true;
+      document.querySelector("#profile-actions").hidden = true;
       dialog.showModal();
-    });
-    document.querySelector("#hunt-challenge-close").addEventListener("click", () => dialog.close());
-    document.querySelector("#hc-cancel").addEventListener("click", () => dialog.close());
-
-    document.querySelector("#hunt-challenge-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errEl = document.querySelector("#hc-error");
-      errEl.hidden = true;
       try {
-        const maxD = document.querySelector("#hc-max-deaths").value.trim();
-        const maxR = document.querySelector("#hc-max-rounds").value.trim();
-        const res = await runFirebaseChallengeAction(currentUser, currentUserRecord, "create", {
-          mode: "group",
-          title: document.querySelector("#hc-title").value.trim(),
-          eliminations: Number(document.querySelector("#hc-elims").value),
-          timeLimitMinutes: Number(document.querySelector("#hc-mins").value),
-          noTimeLimit: document.querySelector("#hc-no-time").checked,
-          requireMatchEnd: document.querySelector("#hc-match-end").checked,
-          maxDeaths: maxD === "" ? null : Number(maxD),
-          assists: Number(document.querySelector("#hc-assists").value) || 0,
-          saves: Number(document.querySelector("#hc-saves").value) || 0,
-          shots: Number(document.querySelector("#hc-shots").value) || 0,
-          weaponType: document.querySelector("#hc-weapon-type").value.trim(),
-          headshot: document.querySelector("#hc-headshot").checked,
-          maxRounds: maxR === "" ? null : Number(maxR),
-          gameTitle: "Fortnite"
-        });
-        dialog.close();
-        showToast(`Created hunt challenge (+${res.rewardPoints} pts)!`);
-      } catch (err) {
-        errEl.textContent = err.message || "Could not create challenge.";
-        errEl.hidden = false;
+        const profile = await bridgeAction("profile", { gameTitle: "Fortnite", gameUsername: player.gameUsername });
+        document.querySelector("#profile-eliminations").textContent = number(profile.overallEliminations).toLocaleString();
+        document.querySelector("#profile-points").textContent = number(profile.challengePoints).toLocaleString();
+        document.querySelector("#profile-loading").hidden = true;
+        document.querySelector("#profile-summary").hidden = false;
+        document.querySelector("#profile-actions").hidden = false;
+        state.profileTarget = { ...player, ...profile, gameTitle: "Fortnite" };
+      } catch (e) {
+        document.querySelector("#profile-loading").hidden = true;
       }
+    }
+
+    function getMyParticipantEntry(challenge) {
+      if (!challenge || !challenge.participants || !state.userRecord) return null;
+      const keys = [state.actorId, state.userRecord.recordKey, state.userRecord.uid, state.userRecord.discordId ? `discord_${state.userRecord.discordId}` : null].filter(Boolean);
+      for (const k of keys) {
+        if (challenge.participants[k]) return { key: k, data: challenge.participants[k] };
+      }
+      return null;
+    }
+
+    function openIncomingChallengePopup(id, challenge) {
+      state.incomingChallengeId = id;
+      document.querySelector("#incoming-title").textContent = challenge.title || "Incoming Challenge";
+      document.querySelector("#incoming-desc").textContent = `${challenge.creatorName} challenged you!`;
+      const constraints = [`Goal: ${challenge.eliminations} Eliminations`];
+      if (challenge.requireMatchEnd) constraints.push("Must complete before match ends");
+      else if (challenge.noTimeLimit) constraints.push("No time limit");
+      else if (challenge.timeLimitMinutes) constraints.push(`Time limit: ${challenge.timeLimitMinutes} min`);
+      if (challenge.maxDeaths !== null && challenge.maxDeaths !== undefined && challenge.maxDeaths !== "") constraints.push(`Max deaths: ${challenge.maxDeaths}`);
+      if (challenge.mode === "individual" && challenge.characterRequirement) constraints.push(`Required character: ${challenge.characterRequirement}`);
+      constraints.push(`Reward: ${challenge.rewardPoints} PTS`);
+      document.querySelector("#incoming-details").innerHTML = constraints.map(c => `<div style="margin:3px 0">• ${esc(c)}</div>`).join("");
+      const dialog = document.querySelector("#incoming-challenge-dialog");
+      if (!dialog.open) dialog.showModal();
+    }
+
+    document.querySelector("#incoming-accept-btn").addEventListener("click", async () => {
+      if (!state.incomingChallengeId) return;
+      try {
+        await bridgeAction("respond", { challengeId: state.incomingChallengeId, accept: true });
+        document.querySelector("#incoming-challenge-dialog").close();
+        toast("Challenge Accepted!", "Good luck — your eliminations are now being tracked.");
+      } catch (err) { alert(err.message); }
     });
 
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      const token = extractDiscordTokenFromUrl();
-      if (token) {
-        try {
-          if (!auth.currentUser) await signInAnonymously(auth);
-          const r = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${token}` } });
-          const p = await r.json();
-          if (p && p.id) {
-            await syncDiscordProfileToFirebase(p);
-            localStorage.setItem("discordId", String(p.id));
-            history.replaceState(null, "", window.location.pathname + window.location.search);
-          }
-        } catch (_) {}
-      }
-      await applySession(auth.currentUser);
+    document.querySelector("#incoming-deny-btn").addEventListener("click", async () => {
+      if (!state.incomingChallengeId) return;
+      try {
+        await bridgeAction("respond", { challengeId: state.incomingChallengeId, accept: false });
+        document.querySelector("#incoming-challenge-dialog").close();
+        toast("Challenge Declined", "You declined the challenge invitation.");
+      } catch (err) { alert(err.message); }
     });
+
+    function buildChallengeCard(id, c) {
+      const card = document.createElement("div");
+      card.className = "challenge-card";
+      const myPart = getMyParticipantEntry(c);
+      const goal = Math.max(1, Number(c.eliminations) || 1);
+      const modeLabel = c.mode === "1v1" ? "1v1 Duel" : c.mode === "group" ? "Group Challenge" : "Individual";
+      const timeLabel = c.requireMatchEnd ? "Before match ends" : (c.noTimeLimit ? "No time limit" : (c.timeLimitMinutes ? `${c.timeLimitMinutes}m` : ""));
+      const badges = [
+        `<span class="challenge-badge">${esc(modeLabel)}</span>`,
+        `<span class="challenge-badge highlight">+${Number(c.rewardPoints) || 0} PTS</span>`,
+        timeLabel ? `<span class="challenge-badge">${esc(timeLabel)}</span>` : "",
+        c.mode === "individual" && c.characterRequirement ? `<span class="challenge-badge highlight">Character: ${esc(c.characterRequirement)}</span>` : "",
+        c.maxDeaths !== null && c.maxDeaths !== undefined && c.maxDeaths !== "" ? `<span class="challenge-badge highlight">Max Deaths: ${Number(c.maxDeaths)}</span>` : ""
+      ].filter(Boolean).join("");
+
+      const playersHtml = Object.entries(c.participants || {}).map(([pKey, p]) => {
+        const prog = Math.max(0, Number(p.progress) || 0);
+        const pct = Math.min(100, Math.round((prog / goal) * 100));
+        const pStatus = String(p.status || "pending");
+        const deathsInfo = (c.maxDeaths !== null && c.maxDeaths !== undefined && c.maxDeaths !== "") ? ` • Deaths: ${Number(p.deaths) || 0}/${Number(c.maxDeaths)}` : "";
+        const failInfo = p.failReason ? ` (${esc(p.failReason)})` : "";
+        return `
+          <div class="challenge-player-row">
+            <div class="challenge-p-avatar">${p.image ? `<img src="${esc(p.image)}" alt="">` : esc(String(p.name || "?").slice(0, 1))}</div>
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700">
+                <span>${esc(p.name || pKey)}</span>
+                <span style="color:var(--muted)">${prog} / ${goal} elims${deathsInfo}${failInfo}</span>
+              </div>
+              <div class="challenge-p-bar-track"><div class="challenge-p-bar-fill ${esc(pStatus)}" style="width:${pct}%"></div></div>
+            </div>
+            <span class="challenge-status-pill ${esc(pStatus)}">${esc(pStatus)}</span>
+          </div>`;
+      }).join("");
+
+      let actionsHtml = "";
+      if (myPart && myPart.data.status === "pending") {
+        actionsHtml = `<div class="challenge-actions"><button class="challenge-button primary" data-act="accept" type="button">Accept</button><button class="challenge-button danger" data-act="deny" type="button">Deny</button></div>`;
+      } else if (myPart && myPart.data.status === "active") {
+        actionsHtml = `<div class="challenge-actions"><button class="challenge-button danger" data-act="abandon" type="button">Abandon</button></div>`;
+      }
+
+      card.innerHTML = `
+        <div class="challenge-card-top">
+          <div>
+            <h3 class="challenge-card-title">${esc(c.title)}</h3>
+            <p class="challenge-card-meta">By ${esc(c.creatorName || "Player")} • Created ${esc(formatCreatedDateTime(c.createdAt))}</p>
+          </div>
+          <span class="challenge-status-pill ${esc(c.status || "open")}">${esc(c.status || "open")}</span>
+        </div>
+        <div class="challenge-badges">${badges}</div>
+        <div class="challenge-players">${playersHtml}</div>
+        ${actionsHtml}
+      `;
+      card.querySelector('[data-act="accept"]')?.addEventListener("click", async () => { await bridgeAction("respond", { challengeId: id, accept: true }); toast("Accepted!", `Joined "${c.title}"`); });
+      card.querySelector('[data-act="deny"]')?.addEventListener("click", async () => { await bridgeAction("respond", { challengeId: id, accept: false }); toast("Declined", `Declined "${c.title}"`); });
+      card.querySelector('[data-act="abandon"]')?.addEventListener("click", async () => { await bridgeAction("abandon", { challengeId: id }); toast("Abandoned", `Left "${c.title}"`); });
+      return card;
+    }
+
+    function subscribeToChallenges() {
+      if (unsubscribeChallenges) unsubscribeChallenges();
+      unsubscribeChallenges = onValue(ref(db, "challenges"), (snap) => {
+        state.challenges = snap.exists() ? snap.val() : {};
+        renderChallengeCenter();
+      });
+    }
+
+    function renderChallengeCenter() {
+      const container = document.querySelector("#challenge-center-list");
+      const finishedWrap = document.querySelector("#finished-challenges-wrap");
+      const finishedList = document.querySelector("#finished-challenges-list");
+      const finishedLabel = document.querySelector("#finished-challenges-label");
+
+      const entries = Object.entries(state.challenges || {}).sort((a, b) => Number(b[1].createdAt || 0) - Number(a[1].createdAt || 0));
+      const finishedStatuses = new Set(["completed", "failed", "denied", "abandoned", "expired"]);
+      const activeEntries = entries.filter(([, c]) => !finishedStatuses.has(c.status));
+      const finishedEntries = entries.filter(([, c]) => finishedStatuses.has(c.status));
+
+      let pendingForMeCount = 0;
+      activeEntries.forEach(([id, c]) => {
+        const myPart = getMyParticipantEntry(c);
+        if (myPart && myPart.data.status === "pending") {
+          pendingForMeCount++;
+          if (!state.promptedChallenges.has(id)) {
+            state.promptedChallenges.add(id);
+            openIncomingChallengePopup(id, c);
+          }
+        }
+      });
+
+      const badge = document.querySelector("#challenge-badge");
+      badge.textContent = String(pendingForMeCount);
+      badge.hidden = pendingForMeCount <= 0;
+
+      container.innerHTML = activeEntries.length ? "" : `<p style="color:var(--muted);margin:0">No active challenges right now.</p>`;
+      if (activeEntries.length) container.replaceChildren(...activeEntries.map(([id, c]) => buildChallengeCard(id, c)));
+
+      if (finishedEntries.length > 0) {
+        finishedWrap.hidden = false;
+        finishedLabel.textContent = `Finished Challenges (${finishedEntries.length})`;
+        finishedList.replaceChildren(...finishedEntries.map(([id, c]) => buildChallengeCard(id, c)));
+      } else {
+        finishedWrap.hidden = true;
+      }
+    }
+
+    document.querySelector("#finished-challenges-toggle")?.addEventListener("click", () => {
+      const listEl = document.querySelector("#finished-challenges-list");
+      const arrowEl = document.querySelector("#finished-challenges-arrow");
+      const btnEl = document.querySelector("#finished-challenges-toggle");
+      const nextHidden = !listEl.hidden;
+      listEl.hidden = nextHidden;
+      btnEl.setAttribute("aria-expanded", String(!nextHidden));
+      arrowEl.textContent = nextHidden ? "▼" : "▲";
+    });
+
+    challengeCenterButton.addEventListener("click", () => { renderChallengeCenter(); document.querySelector("#challenge-center-dialog").showModal(); });
+    document.querySelector("#center-group-challenge-btn")?.addEventListener("click", () => { document.querySelector("#challenge-center-dialog").close(); openChallengeComposer("group"); });
+    document.querySelector("#center-individual-challenge-btn")?.addEventListener("click", () => { document.querySelector("#challenge-center-dialog").close(); openChallengeComposer("individual"); });
+    document.querySelector("#center-1v1-challenge-btn")?.addEventListener("click", () => { document.querySelector("#challenge-center-dialog").close(); openChallengeComposer("1v1"); });
+
+    async function openChallengeComposer(mode, preselectedTarget = null) {
+      state.challengeMode = mode;
+      document.querySelector("#challenge-form").reset();
+      syncTimeConstraintControls();
+      const targetSection = document.querySelector("#target-user-section");
+      const targetSelect = document.querySelector("#challenge-target-select");
+      const charSection = document.querySelector("#character-requirement-section");
+      const isIndividual = mode === "individual";
+      charSection.hidden = !isIndividual;
+      document.querySelector("#challenge-title").textContent = mode === "group" ? "Create Group Challenge" : (mode === "1v1" ? "Create 1v1 Challenge" : "Create Individual Challenge");
+
+      if (mode === "group") {
+        targetSection.hidden = true;
+        document.querySelector("#challenge-target").textContent = "Group challenge sent to online players.";
+      } else {
+        targetSection.hidden = false;
+        const allUsers = await getAllUsers();
+        const myKey = state.userRecord?.recordKey || "";
+        const candidates = Object.values(allUsers).filter(u => u && u.recordKey !== myKey);
+        targetSelect.replaceChildren(...candidates.map(u => Object.assign(document.createElement("option"), {
+          value: u.recordKey,
+          textContent: u.leaderboardName || u.label || u.uid || u.discordId || u.recordKey
+        })));
+        if (preselectedTarget?.actorId) targetSelect.value = preselectedTarget.actorId;
+        const chosenName = targetSelect.options[targetSelect.selectedIndex]?.textContent || "selected player";
+        document.querySelector("#challenge-target").textContent = `${mode === "1v1" ? "1v1 duel" : "Individual challenge"} against ${chosenName}.`;
+      }
+      updatePointsPreview();
+      document.querySelector("#challenge-dialog").showModal();
+    }
+
+    document.querySelector("#challenge-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const isGroup = state.challengeMode === "group";
+        await bridgeAction("create", {
+          mode: state.challengeMode,
+          title: document.querySelector("#challenge-name").value,
+          eliminations: number(document.querySelector("#challenge-eliminations").value),
+          maxDeaths: document.querySelector("#challenge-max-deaths").value,
+          noTimeLimit: noTimeCheckbox.checked,
+          requireMatchEnd: matchEndCheckbox.checked,
+          characterRequirement: state.challengeMode === "individual" ? document.querySelector("#challenge-character").value : "",
+          timeLimitMinutes: number(timeInput.value),
+          gameTitle: "Fortnite",
+          targetUserKey: isGroup ? "" : document.querySelector("#challenge-target-select").value
+        });
+        document.querySelector("#challenge-dialog").close();
+        toast("Challenge created", "Challenge successfully sent!");
+      } catch (err) { alert(err.message); }
+    });
+
+    document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+      state.filter = b.dataset.filter;
+      document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-pressed", String(t === b)));
+      render();
+    }));
+    document.querySelector("#search").addEventListener("input", (e) => { state.query = e.target.value.trim(); render(); });
+    accountTrigger.addEventListener("click", () => { accountMenu.hidden = !accountMenu.hidden; });
+    document.querySelector("#profile-challenge").addEventListener("click", () => { document.querySelector("#profile-dialog").close(); openChallengeComposer("individual", state.profileTarget); });
+    document.querySelector("#profile-1v1").addEventListener("click", () => { document.querySelector("#profile-dialog").close(); openChallengeComposer("1v1", state.profileTarget); });
+    document.querySelectorAll("[data-close-dialog]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
   </script>
 </body>
 </html>
