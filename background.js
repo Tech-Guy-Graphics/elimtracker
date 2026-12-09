@@ -214,6 +214,17 @@ function isValidCharacterName(value) {
     return !IGNORED_CHARACTER_PLACEHOLDERS.has(clean.toLowerCase());
 }
 
+function safeParseJson(raw) {
+    if (typeof raw !== 'string') return raw;
+    try { return JSON.parse(raw); } catch (_) { return raw; }
+}
+
+function toFiniteNumber(val, fallback = null) {
+    if (val === undefined || val === null || val === '') return fallback;
+    const n = Number(String(val).replace(/,/g, '').trim());
+    return Number.isFinite(n) ? n : fallback;
+}
+
 let currentLeaderboardKey = '302447573';
 let registeredGameId = null;
 
@@ -233,6 +244,7 @@ let previousGoals = {};
 let previousDemolishes = {};
 let previousCharacters = {};
 let previousMVPs = {};
+let rlStatsCache = {};
 let fortnitePlayerName = null;
 let previousFortniteKills = 0;
 let fortniteTeammates = new Set();
@@ -446,7 +458,7 @@ function scheduleChallengeEvaluation() {
                 const reqAssists = Math.max(0, Number(challenge.assists) || 0);
                 const reqSaves = Math.max(0, Number(challenge.saves) || 0);
                 const reqShots = Math.max(0, Number(challenge.shots) || 0);
-                const reqWeaponType = String(challenge.weaponType || '').trim().toLowerCase();
+                const reqWeaponType = String(challenge.weaponType || challenge.weapon_type || '').trim().toLowerCase();
                 const reqHeadshot = Boolean(challenge.headshot);
                 const maxRounds = challenge.maxRounds !== null && challenge.maxRounds !== undefined && challenge.maxRounds !== ''
                     ? Math.max(1, Number(challenge.maxRounds))
@@ -505,6 +517,34 @@ function scheduleChallengeEvaluation() {
                         updates[`participants/${pKey}/startingDeaths`] = startDeaths;
                         changed = true;
                     }
+                    if (reqAssists > 0 && pData.startingAssists === undefined && telemFresh) {
+                        updates[`participants/${pKey}/startingAssists`] = startAssists;
+                        changed = true;
+                    }
+                    if (reqSaves > 0 && pData.startingSaves === undefined && telemFresh) {
+                        updates[`participants/${pKey}/startingSaves`] = startSaves;
+                        changed = true;
+                    }
+                    if (reqShots > 0 && pData.startingShots === undefined && telemFresh) {
+                        updates[`participants/${pKey}/startingShots`] = startShots;
+                        changed = true;
+                    }
+
+                    if (reqAssists > 0 && assistsProgress !== Number(pData.assistsProgress || 0)) {
+                        updates[`participants/${pKey}/assistsProgress`] = assistsProgress;
+                        updates[`participants/${pKey}/assists`] = assistsProgress;
+                        changed = true;
+                    }
+                    if (reqSaves > 0 && savesProgress !== Number(pData.savesProgress || 0)) {
+                        updates[`participants/${pKey}/savesProgress`] = savesProgress;
+                        updates[`participants/${pKey}/saves`] = savesProgress;
+                        changed = true;
+                    }
+                    if (reqShots > 0 && shotsProgress !== Number(pData.shotsProgress || 0)) {
+                        updates[`participants/${pKey}/shotsProgress`] = shotsProgress;
+                        updates[`participants/${pKey}/shots`] = shotsProgress;
+                        changed = true;
+                    }
 
                     if (progress !== Number(pData.progress || 0)) {
                         updates[`participants/${pKey}/progress`] = progress;
@@ -534,9 +574,6 @@ function scheduleChallengeEvaluation() {
                     if (!failedReason && Number(pData.deadline) && now > Number(pData.deadline) && progress < goalElims) {
                         failedReason = 'Time limit expired';
                     }
-                    if (!failedReason && challenge.requireMatchEnd && telem && Number(telem.matchEndedAt || 0) > acceptedAt && telem.matchActive === false && progress < goalElims) {
-                        failedReason = 'Match ended before reaching goal';
-                    }
 
                     const objectivesMet =
                         progress >= goalElims &&
@@ -544,6 +581,10 @@ function scheduleChallengeEvaluation() {
                         savesProgress >= reqSaves &&
                         shotsProgress >= reqShots &&
                         (maxRounds === null || roundsElapsed <= maxRounds);
+
+                    if (!failedReason && challenge.requireMatchEnd && telem && Number(telem.matchEndedAt || 0) > acceptedAt && telem.matchActive === false && !objectivesMet) {
+                        failedReason = 'Match ended before completing challenge';
+                    }
 
                     if (failedReason) {
                         updates[`participants/${pKey}/status`] = 'failed';
@@ -628,18 +669,51 @@ async function markGameTelemetryMatchEnded() {
     try {
         const response = await firebaseFetch(`${FIREBASE_DB_URL}/gameTelemetry/${currentLeaderboardKey}.json`);
         if (!response.ok) return;
-        const telemetry = await response.json() || {};
-        await Promise.all(Object.entries(telemetry).map(([playerKey]) =>
-            firebaseFetch(`${FIREBASE_DB_URL}/gameTelemetry/${currentLeaderboardKey}/${playerKey}.json`, {
-                method: 'PATCH',
+        const telemetry = (await response.json()) || {};
+        const endedAt = Date.now();
+        if (Object.keys(telemetry).length > 0) {
+            await Promise.all(Object.keys(telemetry).map((playerKey) =>
+                firebaseFetch(`${FIREBASE_DB_URL}/gameTelemetry/${currentLeaderboardKey}/${playerKey}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ matchActive: false, matchEndedAt: endedAt })
+                })
+            ));
+        } else {
+            await firebaseFetch(`${FIREBASE_DB_URL}/gameTelemetry/${currentLeaderboardKey}/_matchStatus.json`, {
+                method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ matchActive: false, matchEndedAt: Date.now() })
-            })
-        ));
+                body: JSON.stringify({ matchActive: false, matchEndedAt: endedAt, updatedAt: endedAt })
+            });
+        }
         scheduleChallengeEvaluation();
     } catch (error) {
         console.warn('[Telemetry] Could not mark match as ended:', error);
     }
+}
+
+async function markGameTelemetryMatchStarted() {
+    try {
+        const startedAt = Date.now();
+        const response = await firebaseFetch(`${FIREBASE_DB_URL}/gameTelemetry/${currentLeaderboardKey}.json`);
+        const telemetry = response.ok ? ((await response.json()) || {}) : {};
+        const playerKeys = Object.keys(telemetry).filter(k => k !== '_matchStatus');
+        if (playerKeys.length > 0) {
+            await Promise.all(playerKeys.map((playerKey) =>
+                firebaseFetch(`${FIREBASE_DB_URL}/gameTelemetry/${currentLeaderboardKey}/${playerKey}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ matchActive: true, matchStartedAt: startedAt })
+                })
+            ));
+        } else {
+            await firebaseFetch(`${FIREBASE_DB_URL}/gameTelemetry/${currentLeaderboardKey}/_matchStatus.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ matchActive: true, matchStartedAt: startedAt, updatedAt: startedAt })
+            });
+        }
+    } catch (_) {}
 }
 
 async function writePlayerTelemetry(playerName, kills, deaths, characterName, mvps, extra = {}) {
@@ -825,6 +899,33 @@ async function clearMatchDisplayInSheet() {
     }
 }
 
+async function setRecognizedPlayerOnline(playerName) {
+    if (!playerName || !currentLeaderboardKey) return;
+    await cacheUserGameAccounts();
+    const resolved = resolveLeaderboardName(playerName) || playerName;
+    activeRoster.add(resolved);
+    try {
+        const res = await firebaseFetch(`${FIREBASE_DB_URL}/leaderboards/${currentLeaderboardKey}/rows.json`);
+        const rows = res.ok ? await res.json() : null;
+        if (!Array.isArray(rows)) return;
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || !row[2]) continue;
+            if (rowMatchesPlayer(row, playerName) && row[5] !== true) {
+                rows[i][5] = true;
+                await firebaseFetch(`${FIREBASE_DB_URL}/leaderboards/${currentLeaderboardKey}/rows/${i}/5.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(true)
+                });
+            }
+        }
+    } catch (error) {
+        console.warn('[Presence] Could not set player online:', error);
+    }
+}
+
 async function checkRosterPresence(currentRosterSet) {
     await cacheUserGameAccounts();
     try {
@@ -866,6 +967,82 @@ function scheduleRosterCheck() {
             checkRosterPresence(activeRoster);
         }
     }, 3000);
+}
+
+function extractRocketLeagueStats(obj = {}) {
+    const parsed = safeParseJson(obj);
+    if (!parsed || typeof parsed !== 'object') return {};
+    return {
+        goals: toFiniteNumber(parsed.goals ?? parsed.goal, null),
+        demolishes: toFiniteNumber(parsed.demolishes ?? parsed.demos ?? parsed.demolition, null),
+        assists: toFiniteNumber(parsed.assists ?? parsed.goal_assists ?? parsed.assists_count, null),
+        saves: toFiniteNumber(parsed.saves ?? parsed.save ?? parsed.saves_count, null),
+        shots: toFiniteNumber(parsed.shots ?? parsed.shots_on_goal ?? parsed.shotsOnGoal ?? parsed.shots_count, null),
+        score: toFiniteNumber(parsed.score ?? parsed.points, null)
+    };
+}
+
+async function applyRocketLeaguePlayerStats(rawPlayerName, rawStats = {}) {
+    if (!rawPlayerName) return;
+    await cacheUserGameAccounts();
+    const resolvedPlayerName = resolveLeaderboardName(rawPlayerName);
+    await setRecognizedPlayerOnline(rawPlayerName);
+
+    const parsedStats = extractRocketLeagueStats(rawStats);
+    const prev = rlStatsCache[resolvedPlayerName] || {
+        goals: 0,
+        demolishes: 0,
+        assists: 0,
+        saves: 0,
+        shots: 0,
+        score: 0,
+        initializedElims: false
+    };
+
+    const nextGoals = parsedStats.goals !== null ? parsedStats.goals : prev.goals;
+    const nextDemos = parsedStats.demolishes !== null ? parsedStats.demolishes : prev.demolishes;
+    const combinedElims = nextGoals + nextDemos;
+
+    if (!prev.initializedElims) {
+        prev.initializedElims = true;
+        if (previousKills[resolvedPlayerName] === undefined) {
+            previousKills[resolvedPlayerName] = combinedElims;
+        }
+    } else if (combinedElims > (previousKills[resolvedPlayerName] ?? 0)) {
+        const delta = combinedElims - (previousKills[resolvedPlayerName] ?? 0);
+        previousKills[resolvedPlayerName] = combinedElims;
+        await incrementKillInSheet(rawPlayerName, delta);
+    } else {
+        previousKills[resolvedPlayerName] = combinedElims;
+    }
+
+    const nextAssists = parsedStats.assists !== null ? parsedStats.assists : prev.assists;
+    const nextSaves = parsedStats.saves !== null ? parsedStats.saves : prev.saves;
+    const nextShots = parsedStats.shots !== null ? parsedStats.shots : prev.shots;
+    const nextScore = parsedStats.score !== null ? parsedStats.score : prev.score;
+
+    rlStatsCache[resolvedPlayerName] = {
+        goals: nextGoals,
+        demolishes: nextDemos,
+        assists: nextAssists,
+        saves: nextSaves,
+        shots: nextShots,
+        score: nextScore,
+        initializedElims: true
+    };
+
+    const scoreDisplay = `Score: ${Number(nextScore || 0).toLocaleString()}`;
+    if (scoreDisplay !== previousCharacters[resolvedPlayerName]) {
+        previousCharacters[resolvedPlayerName] = scoreDisplay;
+        await updatePlayerMatchDisplay(rawPlayerName, scoreDisplay);
+    }
+
+    await writePlayerTelemetry(rawPlayerName, combinedElims, 0, scoreDisplay, 0, {
+        assists: nextAssists,
+        saves: nextSaves,
+        shots: nextShots,
+        score: nextScore
+    });
 }
 
 function updateFortniteRoster(matchInfo) {
@@ -977,7 +1154,7 @@ async function recordSiegeElimination(playerName, eventData = {}) {
 
         for (const ch of Object.values(challenges)) {
             if (!ch || ['completed', 'failed', 'denied', 'abandoned', 'expired'].includes(ch.status)) continue;
-            const reqWeapon = String(ch.weaponType || '').trim().toLowerCase();
+            const reqWeapon = String(ch.weaponType || ch.weapon_type || '').trim().toLowerCase();
             const reqHs = Boolean(ch.headshot);
             if (!reqWeapon && !reqHs) continue;
 
@@ -1005,39 +1182,52 @@ async function recordSiegeElimination(playerName, eventData = {}) {
 
 async function processMatchInfo(matchInfo) {
     if (isPracticeMode || !matchInfo) return;
+    const parsedMatchInfo = safeParseJson(matchInfo);
+    if (!parsedMatchInfo || typeof parsedMatchInfo !== 'object') return;
     await cacheUserGameAccounts();
     let newPlayerDiscovered = false;
 
     const directOutcome = parseOutcomeValue(
-        matchInfo.match_outcome ?? matchInfo.outcome ?? matchInfo.result ?? matchInfo.winner ?? matchInfo.victory
+        parsedMatchInfo.match_outcome ?? parsedMatchInfo.outcome ?? parsedMatchInfo.result ?? parsedMatchInfo.winner ?? parsedMatchInfo.victory
     );
     if (directOutcome) {
         recordMatchOutcome(directOutcome);
     }
 
-    if (matchInfo.team_score !== undefined) latestTeamScore = Number(matchInfo.team_score);
-    if (matchInfo.enemy_score !== undefined) latestEnemyScore = Number(matchInfo.enemy_score);
-    if (matchInfo.team !== undefined) latestLocalTeam = String(matchInfo.team).trim();
+    if (parsedMatchInfo.team_score !== undefined) latestTeamScore = Number(parsedMatchInfo.team_score);
+    if (parsedMatchInfo.enemy_score !== undefined) latestEnemyScore = Number(parsedMatchInfo.enemy_score);
+    if (parsedMatchInfo.team !== undefined) latestLocalTeam = String(parsedMatchInfo.team).trim();
 
     if (registeredGameId === GAME_IDS.ROCKET_LEAGUE) {
-        if (matchInfo.team1_score !== undefined) latestTeamScore = Number(matchInfo.team1_score);
-        if (matchInfo.team2_score !== undefined) latestEnemyScore = Number(matchInfo.team2_score);
+        if (parsedMatchInfo.team1_score !== undefined) latestTeamScore = Number(parsedMatchInfo.team1_score);
+        if (parsedMatchInfo.team2_score !== undefined) latestEnemyScore = Number(parsedMatchInfo.team2_score);
+
+        const maybeLocalName = parsedMatchInfo.player_name || parsedMatchInfo.name || parsedMatchInfo.nickname;
+        if (maybeLocalName && typeof maybeLocalName === 'string') {
+            rlLocalPlayerName = maybeLocalName.trim();
+            await applyRocketLeaguePlayerStats(rlLocalPlayerName, parsedMatchInfo);
+        } else if (rlLocalPlayerName) {
+            const hasStatKeys = ['goals', 'goal', 'demolishes', 'demos', 'assists', 'goal_assists', 'saves', 'save', 'shots', 'shots_on_goal', 'score']
+                .some(k => parsedMatchInfo[k] !== undefined);
+            if (hasStatKeys) {
+                await applyRocketLeaguePlayerStats(rlLocalPlayerName, parsedMatchInfo);
+            }
+        }
     }
 
-    for (const key in matchInfo) {
+    for (const key in parsedMatchInfo) {
         if (key.includes('roster') || key.includes('scoreboard') || /^player\d+$/i.test(key)) {
             try {
-                const rawRosterEntry = matchInfo[key];
-                const rosterData = typeof rawRosterEntry === 'string' ? JSON.parse(rawRosterEntry) : rawRosterEntry;
+                const rosterData = safeParseJson(parsedMatchInfo[key]);
                 if (!rosterData || typeof rosterData !== 'object' || Array.isArray(rosterData)) continue;
 
-                const rawPlayerName = rosterData.name || rosterData.player_name || rosterData.nickname || rosterData.player;
+                const rawPlayerName = rosterData.name || rosterData.player_name || rosterData.nickname || rosterData.username || rosterData.user_name || rosterData.player;
                 if (!rawPlayerName) continue;
                 const resolvedPlayerName = resolveLeaderboardName(rawPlayerName);
 
                 const isLocalRl = rosterData.local === 1 || rosterData.local === true || String(rosterData.local).toLowerCase() === 'true';
                 if (registeredGameId === GAME_IDS.ROCKET_LEAGUE && isLocalRl) {
-                    rlLocalPlayerName = rawPlayerName;
+                    rlLocalPlayerName = String(rawPlayerName).trim();
                 }
 
                 if (!activeRoster.has(resolvedPlayerName)) {
@@ -1045,39 +1235,14 @@ async function processMatchInfo(matchInfo) {
                     newPlayerDiscovered = true;
                 }
 
+                if (registeredGameId === GAME_IDS.ROCKET_LEAGUE) {
+                    await applyRocketLeaguePlayerStats(String(rawPlayerName).trim(), rosterData);
+                    continue;
+                }
+
                 const currentDeaths = Number(rosterData.deaths);
                 const currentMVPs = Number(rosterData.mvps ?? rosterData.mvp);
                 let characterName = rosterData.hero_name || rosterData.character_name || rosterData.character || rosterData.operator;
-
-                if (registeredGameId === GAME_IDS.ROCKET_LEAGUE) {
-    if (!activeRoster.has(resolvedPlayerName)) {
-        activeRoster.add(resolvedPlayerName);
-        newPlayerDiscovered = true;
-    }
-
-    const goals = Number(rosterData.goals);
-    const demolishes = Number(rosterData.demolishes ?? rosterData.demos);
-    const combinedRlElims = (Number.isFinite(goals) ? goals : 0) + (Number.isFinite(demolishes) ? demolishes : 0);
-
-    if (previousKills[resolvedPlayerName] !== undefined && combinedRlElims > previousKills[resolvedPlayerName]) {
-        incrementKillInSheet(rawPlayerName, combinedRlElims - previousKills[resolvedPlayerName]);
-    }
-    previousKills[resolvedPlayerName] = combinedRlElims;
-
-    const rlScore = Number(rosterData.score);
-    const scoreDisplay = Number.isFinite(rlScore) ? `Score: ${rlScore.toLocaleString()}` : '';
-    writePlayerTelemetry(rawPlayerName, combinedRlElims, currentDeaths, scoreDisplay, currentMVPs, {
-        assists: Number(rosterData.assists) || 0,
-        saves: Number(rosterData.saves) || 0,
-        shots: Number(rosterData.shots) || 0,
-        score: Number.isFinite(rlScore) ? rlScore : 0
-    });
-    if (scoreDisplay && scoreDisplay !== previousCharacters[resolvedPlayerName]) {
-        previousCharacters[resolvedPlayerName] = scoreDisplay;
-        updatePlayerMatchDisplay(rawPlayerName, scoreDisplay);
-    }
-    continue;
-}
 
                 const currentKills = Number(rosterData.kills);
                 if (Number.isFinite(currentKills) && previousKills[resolvedPlayerName] !== undefined) {
@@ -1131,7 +1296,7 @@ function handleInfoUpdate(update) {
             infoKeys: update.info ? Object.keys(update.info) : []
         });
     }
-    const info = update.info || {};
+    const info = safeParseJson(update.info) || {};
     if (registeredGameId === GAME_IDS.FORTNITE) {
         const playerInfo = info.me || {};
         fortnitePlayerName = playerInfo.name || (update.feature === 'me' && update.key === 'name' ? update.value : fortnitePlayerName);
@@ -1142,6 +1307,18 @@ function handleInfoUpdate(update) {
         const fnRank = Number(info.rank?.rank ?? info.match_info?.rank ?? (update.feature === 'rank' ? update.value : NaN));
         if (Number.isFinite(fnRank) && fnRank > 0) {
             recordMatchOutcome(fnRank === 1 ? 'win' : 'loss');
+        }
+    }
+
+    if (registeredGameId === GAME_IDS.ROCKET_LEAGUE) {
+        const detectedRlName = info.me?.name || info.game_info?.player_name || info.stats?.player_name || info.stats?.name ||
+            (update.key === 'name' || update.key === 'player_name' ? update.value : null);
+        if (detectedRlName && typeof detectedRlName === 'string') {
+            rlLocalPlayerName = detectedRlName.trim();
+            setRecognizedPlayerOnline(rlLocalPlayerName);
+        }
+        if (update.feature === 'stats' && update.key && rlLocalPlayerName) {
+            applyRocketLeaguePlayerStats(rlLocalPlayerName, { [update.key]: update.value });
         }
     }
 
@@ -1169,6 +1346,8 @@ function handleInfoUpdate(update) {
     }
 
     if (info.match_info) processMatchInfo(info.match_info);
+    if (info.match) processMatchInfo(info.match);
+    if (info.stats) processMatchInfo(info.stats);
     if (info.roster) processMatchInfo(info.roster);
     if (info.playersInfo) processMatchInfo(info.playersInfo);
     if (info.teamsScore) processMatchInfo(info.teamsScore);
@@ -1200,7 +1379,7 @@ function registerFeaturesBatch(featureSets, gameId, index = 0) {
 
 function registerForGame(gameInfo) {
     if (!gameInfo) return;
-    let gameId = Number(gameInfo.classId);
+    let gameId = Number(gameInfo.classId ?? gameInfo.id);
     if (!GAME_LEADERBOARD_KEYS[gameId] && Number.isFinite(gameId) && gameId > 10) {
         const baseId = Math.floor(gameId / 10);
         if (GAME_LEADERBOARD_KEYS[baseId]) gameId = baseId;
@@ -1243,7 +1422,7 @@ function handleGameInfoUpdated(update) {
     registerForGame(update && (update.gameInfo || update));
 }
 
-function handleNewEvents(eventsUpdate) {
+async function handleNewEvents(eventsUpdate) {
     if (!eventsUpdate || !eventsUpdate.events) return;
     for (const event of eventsUpdate.events) {
         if (DEBUG_GAME_EVENTS) {
@@ -1263,6 +1442,7 @@ function handleNewEvents(eventsUpdate) {
             previousDemolishes = {};
             previousCharacters = {};
             previousMVPs = {};
+            rlStatsCache = {};
             previousFortniteKills = 0;
             r6CurrentRound = 1;
             r6PendingHeadshot = false;
@@ -1270,6 +1450,8 @@ function handleNewEvents(eventsUpdate) {
             r6PlayerStats = {};
             activeRoster = new Set();
             cacheUserGameAccounts(true);
+            markGameTelemetryMatchStarted();
+            if (rlLocalPlayerName) setRecognizedPlayerOnline(rlLocalPlayerName);
         } else if (evName === 'roundStart' || evName === 'round_start') {
             r6CurrentRound += 1;
             r6PendingHeadshot = false;
@@ -1296,20 +1478,53 @@ function handleNewEvents(eventsUpdate) {
             previousDemolishes = {};
             previousCharacters = {};
             previousMVPs = {};
+            rlStatsCache = {};
             previousFortniteKills = 0;
             activeRoster = new Set();
             if (rosterCheckTimer) clearTimeout(rosterCheckTimer);
             clearMatchDisplayInSheet();
         } else if (registeredGameId === GAME_IDS.ROCKET_LEAGUE && evLower === 'goal') {
-            let gData = event.data;
-            if (typeof gData === 'string') { try { gData = JSON.parse(gData); } catch (_) {} }
-            const scorer = gData?.name || rlLocalPlayerName;
-            if (scorer) incrementKillInSheet(scorer, 1);
+            const gData = safeParseJson(event.data);
+            const scorer = (typeof gData === 'object' ? (gData?.name || gData?.player_name) : null) || rlLocalPlayerName;
+            if (scorer) {
+                const resolved = resolveLeaderboardName(scorer);
+                if (previousKills[resolved] !== undefined) previousKills[resolved] += 1;
+                if (rlStatsCache[resolved]) {
+                    rlStatsCache[resolved].goals = (rlStatsCache[resolved].goals || 0) + 1;
+                    rlStatsCache[resolved].initializedElims = true;
+                }
+                incrementKillInSheet(scorer, 1);
+            }
         } else if (registeredGameId === GAME_IDS.ROCKET_LEAGUE && (evLower === 'demolish' || evLower === 'death')) {
-            let dData = event.data;
-            if (typeof dData === 'string') { try { dData = JSON.parse(dData); } catch (_) {} }
-            const actor = dData?.attacker || dData?.name || rlLocalPlayerName;
-            if (actor) incrementKillInSheet(actor, 1);
+            const dData = safeParseJson(event.data);
+            const actor = (typeof dData === 'object' ? (dData?.attacker || dData?.name || dData?.player_name) : null) || rlLocalPlayerName;
+            if (actor) {
+                const resolved = resolveLeaderboardName(actor);
+                if (previousKills[resolved] !== undefined) previousKills[resolved] += 1;
+                if (rlStatsCache[resolved]) {
+                    rlStatsCache[resolved].demolishes = (rlStatsCache[resolved].demolishes || 0) + 1;
+                    rlStatsCache[resolved].initializedElims = true;
+                }
+                incrementKillInSheet(actor, 1);
+            }
+        } else if (registeredGameId === GAME_IDS.ROCKET_LEAGUE && (evLower === 'assist' || evLower === 'save' || evLower === 'shot_on_goal' || evLower === 'shot')) {
+            const sData = safeParseJson(event.data);
+            const actor = (typeof sData === 'object' ? (sData?.name || sData?.player_name) : null) || rlLocalPlayerName;
+            if (actor) {
+                const resolved = resolveLeaderboardName(actor);
+                await setRecognizedPlayerOnline(actor);
+                const cur = rlStatsCache[resolved] || { goals: 0, demolishes: 0, assists: 0, saves: 0, shots: 0, score: 0, initializedElims: true };
+                if (evLower === 'assist') cur.assists = (cur.assists || 0) + 1;
+                if (evLower === 'save') cur.saves = (cur.saves || 0) + 1;
+                if (evLower === 'shot_on_goal' || evLower === 'shot') cur.shots = (cur.shots || 0) + 1;
+                rlStatsCache[resolved] = cur;
+                await writePlayerTelemetry(actor, (cur.goals || 0) + (cur.demolishes || 0), 0, `Score: ${Number(cur.score || 0).toLocaleString()}`, 0, {
+                    assists: cur.assists,
+                    saves: cur.saves,
+                    shots: cur.shots,
+                    score: cur.score
+                });
+            }
         } else if (registeredGameId === GAME_IDS.RAINBOW_SIX_SIEGE && evLower === 'headshot') {
             r6PendingHeadshot = true;
         } else if (registeredGameId === GAME_IDS.RAINBOW_SIX_SIEGE && (evLower === 'kill' || evLower === 'kill_feed')) {

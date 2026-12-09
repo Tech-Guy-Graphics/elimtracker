@@ -71,8 +71,6 @@
     .tab[aria-pressed=true]{background:var(--soft);color:var(--lime)}
     .sheet-select{height:38px;max-width:190px;padding:0 28px 0 10px;border:1px solid var(--line);border-radius:3px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:600}
     .sheet-select:disabled{color:var(--muted)}
-    .pirate-toolbar-btn{height:38px;padding:0 12px;border:1px solid #f3c75e88;border-radius:3px;background:#f3c75e22;color:#f3c75e;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
-    .pirate-toolbar-btn:hover{background:#f3c75e38;border-color:#f3c75e}
 
     .search-wrap{position:relative;flex:1;min-width:150px;max-width:240px}
     .search-icon{position:absolute;top:50%;left:10px;width:14px;height:14px;transform:translateY(-50%);fill:none;stroke:#a6b4cb;stroke-width:1.8;pointer-events:none;z-index:1}
@@ -237,7 +235,6 @@
           <h2 id="access-heading">Sign in</h2>
           <p class="access-message" id="access-message" hidden></p>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="access-button primary" id="google-signin" type="button"><img src="google.svg" alt="" width="18" height="18"><span>Continue with Google</span></button>
             <button class="access-button primary" id="discord-signin" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><img src="discord.svg" alt="" width="18" height="18"><span>Continue with Discord</span></button>
           </div>
         </div>
@@ -252,7 +249,7 @@
         <p class="error" id="error" role="alert"></p>
         <div class="stats-wrap">
           <section class="session-stats" aria-label="Session statistics" aria-live="polite">
-            <div class="session-stat"><span class="session-stat-label">Session Eliminations</span><strong class="session-stat-value" id="session-eliminations">--</strong></div>
+            <div class="session-stat"><span class="session-stat-label" id="session-elims-label">Session Eliminations</span><strong class="session-stat-value" id="session-eliminations">--</strong></div>
             <div class="session-stat"><span class="session-stat-label">Session Wins</span><strong class="session-stat-value" id="session-wins">--</strong></div>
             <div class="session-stat"><span class="session-stat-label">Session Losses</span><strong class="session-stat-value" id="session-losses">--</strong></div>
           </section>
@@ -268,7 +265,6 @@
           <div class="toolbar">
             <div class="controls">
               <select class="sheet-select" id="sheet-select" aria-label="Choose leaderboard sheet" disabled><option>Loading sheets...</option></select>
-              <a class="pirate-toolbar-btn" id="pirate-hunt-link" href="fortnitehunt.html" hidden>Pirate Hunt</a>
               <div class="tabs" role="group" aria-label="Filter players">
                 <button class="tab" type="button" data-filter="all" aria-pressed="true">All Players</button>
                 <button class="tab" type="button" data-filter="active" aria-pressed="false">Online Now</button>
@@ -279,7 +275,7 @@
               </label>
             </div>
           </div>
-          <div class="columns" aria-hidden="true"><span id="col-place">Place</span><span>Player</span><span id="col-char-mvp">Character</span><span>Eliminations</span></div>
+          <div class="columns" aria-hidden="true"><span id="col-place">Place</span><span>Player</span><span id="col-char-mvp">Character</span><span id="col-elims">Eliminations</span></div>
           <div id="leaderboard" aria-live="polite"></div>
           <div class="empty" id="empty"><strong>No players found</strong><span>Try another name or change the filter.</span></div>
         </section>
@@ -361,8 +357,9 @@
         </label>
       </div>
 
-      <div class="form-section">
-        <p class="form-section-title">3. Rocket League & Rainbow Six Siege Parameters</p>
+      <!-- Rocket League Parameters (ONLY when Rocket League is active) -->
+      <div class="form-section" id="rocket-league-params-section" hidden>
+        <p class="form-section-title">3. Rocket League Parameters</p>
         <div class="field-grid-3">
           <label>Assists
             <input id="challenge-assists" name="assists" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="500" step="1" placeholder="0">
@@ -374,6 +371,11 @@
             <input id="challenge-shots" name="shots" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="1000" step="1" placeholder="0">
           </label>
         </div>
+      </div>
+
+      <!-- Rainbow Six Siege Parameters (ONLY when Rainbow Six Siege is active) -->
+      <div class="form-section" id="siege-params-section" hidden>
+        <p class="form-section-title">3. Rainbow Six Siege Parameters</p>
         <label>Weapon Type (Siege)
           <select id="challenge-weapon-type" name="weapon_type">
             <option value="">Any Weapon</option>
@@ -491,21 +493,86 @@
   .replace(/</g, "&lt;")
   .replace(/>/g, "&gt;");
 
-
     const list = document.querySelector("#leaderboard"), empty = document.querySelector("#empty"), errorBox = document.querySelector("#error");
     const heroActions = document.querySelector("#hero-actions");
     const challengeCenterButton = document.querySelector("#challenge-center");
     const adminResetSessionBtn = document.querySelector("#admin-reset-session");
-    const pirateHuntLink = document.querySelector("#pirate-hunt-link");
     const adminLink = document.querySelector("#admin-link");
     const accountProfile = document.querySelector("#account-profile"), accountTrigger = document.querySelector("#account-trigger"), accountMenu = document.querySelector("#account-menu");
     const gameHealthBanner = document.querySelector("#game-health-banner");
 
-    if (pirateHuntLink) pirateHuntLink.href = "fortnitehunt.html";
-
     let unsubscribeLeaderboard = null, unsubscribeSession = null, unsubscribePresence = null, unsubscribeChallenges = null, presenceHeartbeat = null;
 
     function number(value) { const parsed = Number.parseInt(String(value ?? "").replace(/,/g, ""), 10); return Number.isFinite(parsed) ? parsed : 0; }
+
+    function getEffectiveGameTitle() {
+      return String(state.activeGameTitle || state.selectedSheet || "").trim().toLowerCase();
+    }
+
+    function getActiveGameParams() {
+      const activeGame = getEffectiveGameTitle();
+      const isRL = activeGame === "rocket league";
+      const isSiege = activeGame === "rainbow six siege" || activeGame === "rainbow 6 siege" || activeGame === "r6" || activeGame === "r6 siege";
+      return {
+        isRL,
+        isSiege,
+        assists: isRL ? number(document.querySelector("#challenge-assists").value) : 0,
+        saves: isRL ? number(document.querySelector("#challenge-saves").value) : 0,
+        shots: isRL ? number(document.querySelector("#challenge-shots").value) : 0,
+        weaponType: isSiege ? document.querySelector("#challenge-weapon-type").value : "",
+        maxRounds: isSiege && document.querySelector("#challenge-max-rounds").value.trim() !== ""
+          ? number(document.querySelector("#challenge-max-rounds").value)
+          : null,
+        headshot: isSiege ? document.querySelector("#challenge-headshot").checked : false
+      };
+    }
+
+    function syncGameSpecificChallengeSections() {
+      const activeGame = getEffectiveGameTitle();
+      const isRL = activeGame === "rocket league";
+      const isSiege = activeGame === "rainbow six siege" || activeGame === "rainbow 6 siege" || activeGame === "r6" || activeGame === "r6 siege";
+
+      const rlSection = document.querySelector("#rocket-league-params-section");
+      const siegeSection = document.querySelector("#siege-params-section");
+      if (rlSection) {
+        rlSection.hidden = !isRL;
+        if (!isRL) {
+          document.querySelector("#challenge-assists").value = "";
+          document.querySelector("#challenge-saves").value = "";
+          document.querySelector("#challenge-shots").value = "";
+        }
+      }
+      if (siegeSection) {
+        siegeSection.hidden = !isSiege;
+        if (!isSiege) {
+          document.querySelector("#challenge-weapon-type").value = "";
+          document.querySelector("#challenge-max-rounds").value = "";
+          document.querySelector("#challenge-headshot").checked = false;
+        }
+      }
+      updatePointsPreview();
+    }
+
+    function updateBoardLabelsForGame() {
+      const sheetLower = String(state.selectedSheet || "").trim().toLowerCase();
+      const isRL = sheetLower === "rocket league";
+      const isFortnite = sheetLower === "fortnite";
+      const isCS2 = sheetLower === "counter-strike 2" || sheetLower === "cs2";
+
+      const elimsHeader = document.querySelector("#col-elims");
+      const sessionElimsLabel = document.querySelector("#session-elims-label");
+      const charMvpHeader = document.querySelector("#col-char-mvp");
+
+      if (elimsHeader) {
+        elimsHeader.textContent = isRL ? "Goals" : "Eliminations";
+      }
+      if (sessionElimsLabel) {
+        sessionElimsLabel.textContent = isRL ? "Session Goals/Elims" : "Session Eliminations";
+      }
+      if (charMvpHeader) {
+        charMvpHeader.textContent = isFortnite ? "" : (isRL ? "Score" : (isCS2 ? "MVP" : "Character"));
+      }
+    }
 
     // ==========================================
     // OVERWOLF GAME HEALTH BANNER
@@ -565,7 +632,6 @@
       }
 
       const statusData = await fetchOverwolfGameHealth(owGameId);
-      // Ensure the user hasn't switched games while the fetch was in-flight
       if (String(state.selectedSheet || "").trim().toLowerCase() !== cleanGame.toLowerCase()) return;
 
       if (!statusData) {
@@ -577,7 +643,6 @@
       const isDisabled = Boolean(statusData.disabled);
       const maintenanceMsg = String(statusData.maintenance_msg || "").trim();
 
-      // State 1 = Green (Good to go) -> hide warning banner
       if (code === 1 && !isDisabled) {
         gameHealthBanner.hidden = true;
         return;
@@ -669,6 +734,7 @@
       const charReq = state.challengeMode === "individual"
         ? document.querySelector("#challenge-character").value
         : "";
+      const activeParams = getActiveGameParams();
       const pts = calculateChallengePoints({
         eliminations: document.querySelector("#challenge-eliminations").value,
         timeLimitMinutes: timeInput.value,
@@ -676,12 +742,12 @@
         requireMatchEnd: matchEndCheckbox.checked,
         maxDeaths: document.querySelector("#challenge-max-deaths").value,
         characterRequirement: charReq,
-        assists: document.querySelector("#challenge-assists").value,
-        saves: document.querySelector("#challenge-saves").value,
-        shots: document.querySelector("#challenge-shots").value,
-        weaponType: document.querySelector("#challenge-weapon-type").value,
-        headshot: document.querySelector("#challenge-headshot").checked,
-        maxRounds: document.querySelector("#challenge-max-rounds").value
+        assists: activeParams.assists,
+        saves: activeParams.saves,
+        shots: activeParams.shots,
+        weaponType: activeParams.weaponType,
+        headshot: activeParams.headshot,
+        maxRounds: activeParams.maxRounds
       });
       document.querySelector("#challenge-points-preview").textContent = `${pts.toLocaleString()} PTS`;
     }
@@ -702,7 +768,6 @@
             state.selectedSheet = activeGame;
             const selectEl = document.querySelector("#sheet-select");
             if (selectEl) selectEl.value = activeGame;
-            updatePirateHuntButton();
             subscribeToSelectedSheet();
             document.querySelector("#game-switch-dialog").close();
           };
@@ -789,10 +854,6 @@
 
     document.querySelector("#discord-signin").addEventListener("click", () => {
       startDiscordOAuth();
-    });
-
-    document.querySelector("#google-signin").addEventListener("click", async () => {
-      try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert(e.message); }
     });
 
     document.querySelectorAll(".signout-button").forEach(b => b.addEventListener("click", async () => {
@@ -933,7 +994,7 @@
       try {
         await bridgeAction("respond", { challengeId: state.incomingChallengeId, accept: true });
         document.querySelector("#incoming-challenge-dialog").close();
-        toast("Challenge Accepted!", "Good luck — your eliminations are now being tracked.");
+        toast("Challenge Accepted!", "Good luck — your stats are now being tracked.");
       } catch (err) {
         alert(err.message);
       }
@@ -1149,12 +1210,14 @@
         const urlParams = new URLSearchParams(window.location.search);
         const requestedGame = urlParams.get("game");
 
+        const sessionSnap = await get(ref(db, "session"));
+        const sessionData = sessionSnap.exists() ? sessionSnap.val() : {};
+        if (sessionData.gameTitle) state.activeGameTitle = String(sessionData.gameTitle).trim();
+
         let targetGame = "";
         if (requestedGame) {
           targetGame = state.sheetNames.find(n => n.toLowerCase() === requestedGame.trim().toLowerCase()) || "";
         } else {
-          const sessionSnap = await get(ref(db, "session"));
-          const sessionData = sessionSnap.exists() ? sessionSnap.val() : {};
           targetGame = sessionData.gameTitle || state.sheetNames[0];
         }
 
@@ -1162,20 +1225,12 @@
         selectEl.value = state.selectedSheet;
         selectEl.disabled = false;
 
-        updatePirateHuntButton();
+        updateBoardLabelsForGame();
         renderGameHealthBanner(state.selectedSheet);
         subscribeToLiveUpdates();
       } catch (e) {
         errorBox.textContent = e.message;
         errorBox.style.display = "block";
-      }
-    }
-
-    function updatePirateHuntButton() {
-      const isFortnite = state.selectedSheet.trim().toLowerCase() === "fortnite";
-      if (pirateHuntLink) {
-        pirateHuntLink.href = "fortnitehunt.html";
-        pirateHuntLink.hidden = !isFortnite;
       }
     }
 
@@ -1191,11 +1246,11 @@
       const sheetId = state.sheetIds[state.selectedSheet];
       if (!sheetId) return;
 
+      updateBoardLabelsForGame();
       renderGameHealthBanner(state.selectedSheet);
 
-      const isFortnite = state.selectedSheet.trim().toLowerCase() === "fortnite";
-      const isCS2 = state.selectedSheet.trim().toLowerCase() === "counter-strike 2" || state.selectedSheet.trim().toLowerCase() === "cs2";
-      document.querySelector("#col-char-mvp").textContent = isFortnite ? "" : (isCS2 ? "MVP" : "Character");
+      const sheetLower = state.selectedSheet.trim().toLowerCase();
+      const isFortnite = sheetLower === "fortnite";
 
       unsubscribeLeaderboard = onValue(ref(db, `leaderboards/${sheetId}`), snap => {
         const data = snap.val();
@@ -1219,6 +1274,8 @@
 
     function render() {
       const query = state.query.toLowerCase();
+      const isRL = state.selectedSheet.trim().toLowerCase() === "rocket league";
+      const unitLabel = isRL ? "goals" : "eliminations";
       const visible = state.players.filter(p => (state.filter === "all" || p.active) && (!query || `${p.name} ${p.character}`.toLowerCase().includes(query)));
       list.replaceChildren(...visible.map((p, idx) => {
         const row = document.createElement("article");
@@ -1237,7 +1294,7 @@
             </div>
           </button>
           <span class="character-col">${esc(p.character || "—")}</span>
-          <div class="elims"><span>${p.eliminations.toLocaleString()}</span><small>eliminations</small></div>
+          <div class="elims"><span>${p.eliminations.toLocaleString()}</span><small>${unitLabel}</small></div>
         `;
 
         if (p.image) {
@@ -1281,7 +1338,6 @@
       const url = new URL(window.location.href);
       url.searchParams.set("game", state.selectedSheet);
       history.replaceState(null, "", url);
-      updatePirateHuntButton();
       subscribeToSelectedSheet();
     });
 
@@ -1315,6 +1371,7 @@
       state.challengeMode = mode;
       document.querySelector("#challenge-form").reset();
       syncTimeConstraintControls();
+      syncGameSpecificChallengeSections();
 
       const targetSection = document.querySelector("#target-user-section");
       const targetSelect = document.querySelector("#challenge-target-select");
@@ -1322,7 +1379,6 @@
       const charInput = document.querySelector("#challenge-character");
       const titleEl = document.querySelector("#challenge-title");
 
-      // Character requirement ONLY shows for individual challenges
       const isIndividual = mode === "individual";
       charSection.hidden = !isIndividual;
       if (!isIndividual) charInput.value = "";
@@ -1375,30 +1431,25 @@
         const charReq = state.challengeMode === "individual"
           ? document.querySelector("#challenge-character").value
           : "";
-        const assistsVal = document.querySelector("#challenge-assists").value.trim();
-        const savesVal = document.querySelector("#challenge-saves").value.trim();
-        const shotsVal = document.querySelector("#challenge-shots").value.trim();
-        const weaponTypeVal = document.querySelector("#challenge-weapon-type").value;
-        const maxRoundsVal = document.querySelector("#challenge-max-rounds").value.trim();
-        const headshotVal = document.querySelector("#challenge-headshot").checked;
+        const activeParams = getActiveGameParams();
 
         await bridgeAction("create", {
           mode: state.challengeMode,
           title: document.querySelector("#challenge-name").value,
           eliminations: number(document.querySelector("#challenge-eliminations").value),
           maxDeaths: document.querySelector("#challenge-max-deaths").value,
-          assists: assistsVal === "" ? 0 : number(assistsVal),
-          saves: savesVal === "" ? 0 : number(savesVal),
-          shots: shotsVal === "" ? 0 : number(shotsVal),
-          weapon_type: weaponTypeVal,
-          weaponType: weaponTypeVal,
-          maxRounds: maxRoundsVal === "" ? null : number(maxRoundsVal),
-          headshot: headshotVal,
+          assists: activeParams.assists,
+          saves: activeParams.saves,
+          shots: activeParams.shots,
+          weapon_type: activeParams.weaponType,
+          weaponType: activeParams.weaponType,
+          maxRounds: activeParams.maxRounds,
+          headshot: activeParams.headshot,
           noTimeLimit: noTimeCheckbox.checked,
           requireMatchEnd: matchEndCheckbox.checked,
           characterRequirement: charReq,
           timeLimitMinutes: number(timeInput.value),
-          gameTitle: state.selectedSheet,
+          gameTitle: state.activeGameTitle || state.selectedSheet,
           targetUserKey
         });
         document.querySelector("#challenge-dialog").close();

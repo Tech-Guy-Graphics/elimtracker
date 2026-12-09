@@ -138,9 +138,8 @@
 
     <section class="gate" id="auth-gate">
       <h1 id="gate-title">Admin Sign In</h1>
-      <p id="gate-desc">Sign in with an approved admin Google or Discord account to manage leaderboards, session stats, challenges, and user permissions directly in Firebase.</p>
+      <p id="gate-desc">Sign in with an approved admin Discord account to manage leaderboards, session stats, challenges, and user permissions directly in Firebase.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn primary" id="signin-btn" type="button"><img src="google.svg" alt="" width="18" height="18"><span>Continue with Google</span></button>
         <button class="btn primary" id="discord-signin-btn" type="button" style="background:#5865F2;border-color:#5865F2;color:#fff"><img src="discord.svg" alt="" width="18" height="18"><span>Continue with Discord</span></button>
       </div>
       <div id="gate-actions" style="margin-top:12px" hidden>
@@ -427,7 +426,7 @@
 
   <script type="module">
     import {
-      auth, db, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, signOut,
+      auth, db, onAuthStateChanged, signInAnonymously, signOut,
       ref, get, set, update, remove, onValue, runTransaction, startDiscordOAuth, extractDiscordTokenFromUrl,
       getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, normalizeRowsFromBoard,
       calculateChallengePoints, runFirebaseChallengeAction, evaluateActiveChallenges, startChallengeTracker
@@ -462,7 +461,6 @@
   .replace(/'/g, "&#39;")
   .replace(/</g, "&lt;")
   .replace(/>/g, "&gt;");
-
 
     const toastEl = document.querySelector("#toast");
     function showToast(msg) {
@@ -513,7 +511,6 @@
       menu.hidden = !menu.hidden;
     });
 
-    document.querySelector("#signin-btn").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider()));
     document.querySelector("#discord-signin-btn").addEventListener("click", () => startDiscordOAuth());
 
     const handleSignOut = async () => {
@@ -696,10 +693,11 @@
 
       const isFortnite = normName === "fortnite";
       const isCS2 = normName === "counter-strike 2";
+      const isRL = normName === "rocket league";
       const characterHeading = document.querySelector("#character-column-heading");
       if (characterHeading) {
         characterHeading.hidden = isFortnite;
-        characterHeading.textContent = isCS2 ? "MVPs" : "Character";
+        characterHeading.textContent = isRL ? "Score" : (isCS2 ? "MVPs" : "Character");
       }
 
       const rows = normalizeRowsFromBoard(board);
@@ -732,7 +730,7 @@
           <input type="text" data-col="2" value="${esc(displayName)}" readonly title="Edit Leaderboard Name in Users & Admin Roles" style="opacity:0.75;cursor:not-allowed">
         </td>
         <td><input type="text" data-col="3" value="${esc(r[3])}" placeholder="In-Game Username"></td>
-        <td ${isFortnite ? "hidden" : ""}><input type="text" data-col="4" value="${esc(r[4])}" placeholder="Character"></td>
+        <td ${isFortnite ? "hidden" : ""}><input type="text" data-col="4" value="${esc(r[4])}" placeholder="Character / Score"></td>
         <td style="text-align:center"><input type="checkbox" data-col="5" ${r[5] === true || String(r[5]).toLowerCase() === "true" ? "checked" : ""}></td>
         <td><input type="number" inputmode="numeric" data-col="6" value="${Number(r[6]) || 0}"></td>
         <td><button class="btn danger" type="button" style="min-height:28px;padding:0 8px">×</button></td>

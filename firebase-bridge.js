@@ -403,7 +403,7 @@ export async function evaluateActiveChallenges() {
     const reqAssists = Math.max(0, Number(challenge.assists) || 0);
     const reqSaves = Math.max(0, Number(challenge.saves) || 0);
     const reqShots = Math.max(0, Number(challenge.shots) || 0);
-    const reqWeaponType = String(challenge.weaponType || "").trim().toLowerCase();
+    const reqWeaponType = String(challenge.weaponType || challenge.weapon_type || "").trim().toLowerCase();
     const reqHeadshot = Boolean(challenge.headshot);
     const maxRounds = challenge.maxRounds !== null && challenge.maxRounds !== undefined && challenge.maxRounds !== ""
       ? Math.max(1, Number(challenge.maxRounds))
@@ -428,8 +428,6 @@ export async function evaluateActiveChallenges() {
       const acceptedAt = Number(pData.acceptedAt || challenge.startedAt || challenge.createdAt || 0);
       const telemIsFresh = telem && Number(telem.updatedAt || 0) >= acceptedAt - 2000;
 
-      // For Siege weapon_type / headshot challenges, qualifying eliminations are counted only when parameters match;
-      // non-matching eliminations do NOT fail the challenge—we wait until a qualifying elimination is earned.
       let progress = 0;
       if (reqWeaponType || reqHeadshot) {
         const qualifyingElims = Number(telemIsFresh ? (telem.qualifyingElims ?? pData.qualifyingElims ?? 0) : (pData.qualifyingElims ?? 0)) || 0;
@@ -441,15 +439,15 @@ export async function evaluateActiveChallenges() {
         progress = Math.max(0, currentTotalElims - startElims);
       }
 
-      const currentAssists = telemIsFresh ? (Number(telem.assists) || 0) : (Number(pData.assists) || 0);
+      const currentAssists = telemIsFresh ? (Number(telem.assists) || 0) : (Number(pData.rawAssists ?? pData.assists) || 0);
       const startAssists = Number(pData.startingAssists ?? currentAssists);
       const assistsProgress = Math.max(0, currentAssists - startAssists);
 
-      const currentSaves = telemIsFresh ? (Number(telem.saves) || 0) : (Number(pData.saves) || 0);
+      const currentSaves = telemIsFresh ? (Number(telem.saves) || 0) : (Number(pData.rawSaves ?? pData.saves) || 0);
       const startSaves = Number(pData.startingSaves ?? currentSaves);
       const savesProgress = Math.max(0, currentSaves - startSaves);
 
-      const currentShots = telemIsFresh ? (Number(telem.shots) || 0) : (Number(pData.shots) || 0);
+      const currentShots = telemIsFresh ? (Number(telem.shots) || 0) : (Number(pData.rawShots ?? pData.shots) || 0);
       const startShots = Number(pData.startingShots ?? currentShots);
       const shotsProgress = Math.max(0, currentShots - startShots);
 
@@ -463,6 +461,34 @@ export async function evaluateActiveChallenges() {
 
       if (pData.startingDeaths === undefined && telemIsFresh) {
         updates[`participants/${pKey}/startingDeaths`] = startDeaths;
+        changed = true;
+      }
+      if (reqAssists > 0 && pData.startingAssists === undefined && telemIsFresh) {
+        updates[`participants/${pKey}/startingAssists`] = startAssists;
+        changed = true;
+      }
+      if (reqSaves > 0 && pData.startingSaves === undefined && telemIsFresh) {
+        updates[`participants/${pKey}/startingSaves`] = startSaves;
+        changed = true;
+      }
+      if (reqShots > 0 && pData.startingShots === undefined && telemIsFresh) {
+        updates[`participants/${pKey}/startingShots`] = startShots;
+        changed = true;
+      }
+
+      if (reqAssists > 0 && assistsProgress !== Number(pData.assists || 0)) {
+        updates[`participants/${pKey}/assists`] = assistsProgress;
+        updates[`participants/${pKey}/rawAssists`] = currentAssists;
+        changed = true;
+      }
+      if (reqSaves > 0 && savesProgress !== Number(pData.saves || 0)) {
+        updates[`participants/${pKey}/saves`] = savesProgress;
+        updates[`participants/${pKey}/rawSaves`] = currentSaves;
+        changed = true;
+      }
+      if (reqShots > 0 && shotsProgress !== Number(pData.shots || 0)) {
+        updates[`participants/${pKey}/shots`] = shotsProgress;
+        updates[`participants/${pKey}/rawShots`] = currentShots;
         changed = true;
       }
 
@@ -499,16 +525,16 @@ export async function evaluateActiveChallenges() {
         failedReason = "Time limit expired";
       }
 
-      if (!failedReason && challenge.requireMatchEnd && telem && Number(telem.matchEndedAt || 0) > acceptedAt && telem.matchActive === false && progress < goalElims) {
-        failedReason = "Match ended before reaching goal";
-      }
-
       const objectivesMet =
         progress >= goalElims &&
         assistsProgress >= reqAssists &&
         savesProgress >= reqSaves &&
         shotsProgress >= reqShots &&
         (maxRounds === null || roundsElapsed <= maxRounds);
+
+      if (!failedReason && challenge.requireMatchEnd && telem && Number(telem.matchEndedAt || 0) > acceptedAt && telem.matchActive === false && !objectivesMet) {
+        failedReason = "Match ended before completing challenge";
+      }
 
       if (failedReason) {
         updates[`participants/${pKey}/status`] = "failed";
@@ -650,8 +676,8 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
 
     const assists = Math.max(0, Math.floor(Number(payload.assists) || 0));
     const saves = Math.max(0, Math.floor(Number(payload.saves) || 0));
-    const shots = Math.max(0, Math.floor(Number(payload.shots) || 0));
-    const weaponType = String(payload.weaponType || "").trim();
+    const shots = Math.max(0, Math.floor(Number(payload.shots ?? payload.shots_on_goal) || 0));
+    const weaponType = String(payload.weaponType ?? payload.weapon_type ?? "").trim();
     const headshot = Boolean(payload.headshot);
     const maxRounds = payload.maxRounds !== undefined && payload.maxRounds !== "" && payload.maxRounds !== null
       ? Math.max(1, Math.floor(Number(payload.maxRounds)))
@@ -721,6 +747,9 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
           startingEliminations: startElims,
           lastTotal: startElims,
           progress: 0,
+          assists: 0,
+          saves: 0,
+          shots: 0,
           deadline: (noTimeLimit || requireMatchEnd) ? null : now + timeLimitMinutes * 60000
         } : {}),
         deaths: 0,
@@ -823,6 +852,9 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
           startingEliminations: startElims,
           lastTotal: startElims,
           progress: 0,
+          assists: 0,
+          saves: 0,
+          shots: 0,
           deaths: 0,
           deadline: (challenge.noTimeLimit || challenge.requireMatchEnd) ? null : now + Number(challenge.timeLimitMinutes || 0) * 60000,
           updatedAt: now
@@ -844,6 +876,9 @@ export async function runFirebaseChallengeAction(currentUser, userRecord, action
         startingEliminations: startElims,
         lastTotal: startElims,
         progress: 0,
+        assists: 0,
+        saves: 0,
+        shots: 0,
         deaths: 0,
         updatedAt: now
       };
