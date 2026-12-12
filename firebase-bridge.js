@@ -165,6 +165,80 @@ export async function getUserRecordByDiscordId(discordId) {
   return Object.values(users).find(u => String(u.discordId || "").trim() === cleanId) || null;
 }
 
+export async function syncUserProfileToLeaderboards(userRecord, { previousLeaderboardName = "" } = {}) {
+  if (!userRecord) return;
+  const boardsSnap = await get(ref(db, "leaderboards"));
+  if (!boardsSnap.exists()) return;
+
+  const boards = boardsSnap.val() || {};
+  const boardUpdates = {};
+  const newName = String(userRecord.leaderboardName || "").trim();
+  const prevNameLower = String(previousLeaderboardName || "").trim().toLowerCase();
+  const currentNameLower = newName.toLowerCase();
+  const avatarUrl = String(userRecord.profileImageUrl || userRecord.profileImage || "").trim();
+  const accounts = userRecord.gameAccounts || {};
+
+  for (const [boardId, board] of Object.entries(boards)) {
+    if (!board) continue;
+    const gameName = String(board.name || "").trim().toLowerCase();
+    const mappedGameUser = Object.entries(accounts).find(
+      ([g]) => g.trim().toLowerCase() === gameName
+    )?.[1];
+    const cleanMappedUser = String(mappedGameUser || "").trim().toLowerCase();
+
+    const rows = normalizeRowsFromBoard(board);
+    let changed = false;
+    const nextRows = rows.map(r => {
+      const row = [...r];
+      const rowUser = String(row[3] || "").trim().toLowerCase();
+      const rowName = String(row[2] || "").trim().toLowerCase();
+      const matches =
+        (cleanMappedUser && rowUser === cleanMappedUser) ||
+        (prevNameLower && rowName === prevNameLower) ||
+        (currentNameLower && rowName === currentNameLower);
+
+      if (matches) {
+        if (avatarUrl && row[0] !== avatarUrl) {
+          row[0] = avatarUrl;
+          changed = true;
+        }
+        if (newName && row[2] !== newName) {
+          row[2] = newName;
+          changed = true;
+        }
+      }
+      return row;
+    });
+
+    if (changed) {
+      boardUpdates[`leaderboards/${boardId}/rows`] = nextRows;
+      if (board.players && typeof board.players === "object") {
+        for (const [pKey, pVal] of Object.entries(board.players)) {
+          const pUser = String(pVal?.gameUsername || "").trim().toLowerCase();
+          const pName = String(pVal?.name || pVal?.leaderboardName || "").trim().toLowerCase();
+          const matches =
+            (cleanMappedUser && pUser === cleanMappedUser) ||
+            (prevNameLower && pName === prevNameLower) ||
+            (currentNameLower && pName === currentNameLower);
+          if (matches) {
+            if (avatarUrl) boardUpdates[`leaderboards/${boardId}/players/${pKey}/image`] = avatarUrl;
+            if (newName) {
+              boardUpdates[`leaderboards/${boardId}/players/${pKey}/name`] = newName;
+              if (pVal && "leaderboardName" in pVal) {
+                boardUpdates[`leaderboards/${boardId}/players/${pKey}/leaderboardName`] = newName;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (Object.keys(boardUpdates).length > 0) {
+    await update(ref(db), boardUpdates);
+  }
+}
+
 export async function syncDiscordProfileToFirebase(discordProfile) {
   if (!discordProfile || !discordProfile.id) return null;
   const cleanId = String(discordProfile.id).trim();
@@ -192,57 +266,10 @@ export async function syncDiscordProfileToFirebase(discordProfile) {
 
   await update(ref(db, `users/${record.recordKey}`), userUpdates);
 
-  if (avatarUrl) {
-    const boardsSnap = await get(ref(db, "leaderboards"));
-    if (boardsSnap.exists()) {
-      const boards = boardsSnap.val() || {};
-      const boardUpdates = {};
-      const targetName = String(record.leaderboardName || "").trim().toLowerCase();
-      const accounts = record.gameAccounts || {};
+  const updatedRecord = { ...record, ...userUpdates };
+  await syncUserProfileToLeaderboards(updatedRecord, { previousLeaderboardName: record.leaderboardName || "" });
 
-      for (const [boardId, board] of Object.entries(boards)) {
-        if (!board) continue;
-        const gameName = String(board.name || "").trim().toLowerCase();
-        const mappedGameUser = Object.entries(accounts).find(
-          ([g]) => g.trim().toLowerCase() === gameName
-        )?.[1];
-        const cleanMappedUser = String(mappedGameUser || "").trim().toLowerCase();
-
-        const rows = normalizeRowsFromBoard(board);
-        let changed = false;
-        const nextRows = rows.map(r => {
-          const row = [...r];
-          const rowUser = String(row[3] || "").trim().toLowerCase();
-          const rowName = String(row[2] || "").trim().toLowerCase();
-          const matches = (cleanMappedUser && rowUser === cleanMappedUser) || (targetName && rowName === targetName);
-          if (matches && row[0] !== avatarUrl) {
-            row[0] = avatarUrl;
-            changed = true;
-          }
-          return row;
-        });
-
-        if (changed) {
-          boardUpdates[`leaderboards/${boardId}/rows`] = nextRows;
-          if (board.players && typeof board.players === "object") {
-            for (const [pKey, pVal] of Object.entries(board.players)) {
-              const pUser = String(pVal?.gameUsername || "").trim().toLowerCase();
-              const pName = String(pVal?.name || pVal?.leaderboardName || "").trim().toLowerCase();
-              if ((cleanMappedUser && pUser === cleanMappedUser) || (targetName && pName === targetName)) {
-                boardUpdates[`leaderboards/${boardId}/players/${pKey}/image`] = avatarUrl;
-              }
-            }
-          }
-        }
-      }
-
-      if (Object.keys(boardUpdates).length > 0) {
-        await update(ref(db), boardUpdates);
-      }
-    }
-  }
-
-  return { ...record, ...userUpdates };
+  return updatedRecord;
 }
 
 export async function getGameCatalog() {

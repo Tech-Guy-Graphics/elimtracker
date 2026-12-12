@@ -45,7 +45,7 @@
     .refresh:hover{border-color:var(--lime);background:var(--soft)}
     .refresh:disabled{cursor:wait;opacity:.65}
 
-    .stats-wrap{display:flex;align-items:stretch;gap:10px;margin-bottom:24px}
+    .stats-wrap{display:flex;align-items:stretch;gap:10px;margin-bottom:14px}
     .session-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1;border:1px solid var(--line);background:var(--panel)}
     .session-stat{padding:14px 16px;min-width:0}
     .session-stat+.session-stat{border-left:1px solid var(--line)}
@@ -53,6 +53,14 @@
     .session-stat-value{color:var(--lime);font:800 28px/1 var(--display)}
     .reset-session-btn{padding:0 16px;flex-shrink:0}
     .reset-session-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;display:none}
+
+    /* Fortnite Infinite Level Row */
+    .infinite-stats-wrap{margin-bottom:18px}
+    .infinite-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-left:3px solid #5bf28c;background:var(--panel)}
+    .infinite-stat{padding:12px 16px;min-width:0}
+    .infinite-stat+.infinite-stat{border-left:1px solid var(--line)}
+    .infinite-stat-label{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+    .infinite-stat-value{color:#5bf28c;font:800 26px/1 var(--display)}
 
     /* Game Health Status Banner */
     .game-health-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:3px;background:var(--panel);font-size:13px;line-height:1.45}
@@ -63,7 +71,7 @@
     .game-health-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:currentColor;box-shadow:0 0 8px currentColor}
     .game-health-pill{padding:2px 8px;border-radius:3px;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;background:#00000038;white-space:nowrap}
 
-    .board{border:1px solid var(--line);background:var(--panel);animation:arrive .56s .12s ease-out both;overflow:hidden}
+    .board{border:1px solid var(--line);background:var(--panel);animation:arrive .56s .12s ease-out both;overflow:hidden;margin-top:10px}
     .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
     .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
     .tabs{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:3px;background:var(--ink)}
@@ -92,13 +100,14 @@
     .entry:first-child .rank{color:var(--lime)}
 
     .player{display:flex;min-width:0;align-items:center;gap:12px;width:100%}
-    .avatar{position:relative;display:grid;width:44px;height:44px;flex:0 0 44px;place-items:center;overflow:hidden;border:1px solid #4b5547;border-radius:3px;background:#343b31;color:var(--lime);font:800 18px var(--display);text-transform:uppercase}
+    .avatar{position:relative;display:grid;width:44px;height:44px;flex:0 0 44px;place-items:center;overflow:hidden;border:2px solid #4b5547;border-radius:4px;background:#343b31;color:var(--lime);font:800 18px var(--display);text-transform:uppercase;transition:border-color .2s,box-shadow .2s}
+    .avatar.status-game{border-color:#5bf28c;box-shadow:0 0 10px #5bf28c66}
+    .avatar.status-site{border-color:#0095ff;box-shadow:0 0 10px #0095ff66}
+    .avatar.status-both{border-color:#a855f7;box-shadow:0 0 11px #a855f780}
     .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
     .copy{min-width:0;flex:1}
     .name{overflow:hidden;font-size:14px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
     .name-line{display:flex;min-width:0;align-items:center;gap:7px}
-    .participation-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#5bf28c;box-shadow:0 0 7px #5bf28c,0 0 14px #28d96c99}
-    .participation-dot.inactive{background:#758198;box-shadow:none}
     .character-col{overflow:hidden;color:#d7dbd1;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
     .character-sub{display:none;color:var(--muted);font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .elims{color:var(--lime);font:800 25px var(--display);text-align:right;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;column-gap:6px}
@@ -259,6 +268,20 @@
           </button>
         </div>
 
+        <!-- FORTNITE INFINITE LEVEL & SESSION HIGHEST ROW -->
+        <div class="infinite-stats-wrap" id="fortnite-infinite-wrap" hidden>
+          <section class="infinite-stats" aria-label="Fortnite Infinite Level statistics" aria-live="polite">
+            <div class="infinite-stat">
+              <span class="infinite-stat-label">Infinite Level</span>
+              <strong class="infinite-stat-value" id="fn-infinite-level">0</strong>
+            </div>
+            <div class="infinite-stat">
+              <span class="infinite-stat-label">Session Highest Level</span>
+              <strong class="infinite-stat-value" id="fn-infinite-highest">0</strong>
+            </div>
+          </section>
+        </div>
+
         <div class="game-health-banner" id="game-health-banner" role="status" aria-live="polite" hidden></div>
 
         <section class="board" aria-label="Leaderboard standings">
@@ -349,7 +372,7 @@
         </label>
       </div>
 
-      <!-- Character requirement ONLY appears for Individual challenges -->
+      <!-- Character requirement ONLY appears for Individual challenges (excluding Fortnite, CS2, Rocket League) -->
       <div class="form-section" id="character-requirement-section" hidden>
         <p class="form-section-title">2. Character Requirement (Individual Only)</p>
         <label>Required character / hero name (optional)
@@ -458,8 +481,8 @@
       auth, db, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInAnonymously, signOut,
       onDisconnect, onValue, ref, set, get, update,
       startDiscordOAuth, extractDiscordTokenFromUrl, calculateChallengePoints,
-      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, getAllUsers,
-      getGameCatalog, normalizeRowsFromBoard, runFirebaseChallengeAction, startChallengeTracker
+      getUserRecord, getUserRecordByDiscordId, syncDiscordProfileToFirebase, syncUserProfileToLeaderboards,
+      getAllUsers, getGameCatalog, normalizeRowsFromBoard, runFirebaseChallengeAction, startChallengeTracker
     } from "./firebase-bridge.js";
 
     const FALLBACK_OVERWOLF_GAME_IDS = {
@@ -477,13 +500,26 @@
       "deadlock": 24482
     };
 
+    const NO_CHARACTER_GAMES = new Set([
+      "fortnite",
+      "counter-strike 2",
+      "counter strike 2",
+      "cs2",
+      "rocket league"
+    ]);
+
+    const ELIGIBLE_INFINITE_MNEMONICS = new Set([
+      "experience_br",
+      "experience_brotherbouquet"
+    ]);
+
     const state = {
       players: [], filter: "all", query: "", authorized: false, isAdmin: false,
       user: null, userRecord: null, actorId: "", gameAccounts: {}, challengePoints: 0,
       sheetNames: [], sheetIds: {}, overwolfGameIds: {}, selectedSheet: "", activeGameTitle: "",
       challenges: {}, profileTarget: null, challengeMode: "individual",
       promptedChallenges: new Set(), incomingChallengeId: null,
-      healthCache: {}
+      healthCache: {}, usersMap: {}, sitePresence: {}
     };
 
     const esc = (v) => String(v ?? "")
@@ -501,12 +537,16 @@
     const accountProfile = document.querySelector("#account-profile"), accountTrigger = document.querySelector("#account-trigger"), accountMenu = document.querySelector("#account-menu");
     const gameHealthBanner = document.querySelector("#game-health-banner");
 
-    let unsubscribeLeaderboard = null, unsubscribeSession = null, unsubscribePresence = null, unsubscribeChallenges = null, presenceHeartbeat = null;
+    let unsubscribeLeaderboard = null, unsubscribeSession = null, unsubscribePresence = null, unsubscribeSitePresence = null, unsubscribeUsers = null, unsubscribeChallenges = null, presenceHeartbeat = null;
 
     function number(value) { const parsed = Number.parseInt(String(value ?? "").replace(/,/g, ""), 10); return Number.isFinite(parsed) ? parsed : 0; }
 
     function getEffectiveGameTitle() {
       return String(state.activeGameTitle || state.selectedSheet || "").trim().toLowerCase();
+    }
+
+    function supportsCharacterRequirement() {
+      return !NO_CHARACTER_GAMES.has(getEffectiveGameTitle());
     }
 
     function getActiveGameParams() {
@@ -531,6 +571,14 @@
       const activeGame = getEffectiveGameTitle();
       const isRL = activeGame === "rocket league";
       const isSiege = activeGame === "rainbow six siege" || activeGame === "rainbow 6 siege" || activeGame === "r6" || activeGame === "r6 siege";
+      const allowChar = state.challengeMode === "individual" && supportsCharacterRequirement();
+
+      const charSection = document.querySelector("#character-requirement-section");
+      const charInput = document.querySelector("#challenge-character");
+      if (charSection) {
+        charSection.hidden = !allowChar;
+        if (!allowChar && charInput) charInput.value = "";
+      }
 
       const rlSection = document.querySelector("#rocket-league-params-section");
       const siegeSection = document.querySelector("#siege-params-section");
@@ -731,7 +779,7 @@
     document.querySelector("#challenge-headshot").addEventListener("change", updatePointsPreview);
 
     function updatePointsPreview() {
-      const charReq = state.challengeMode === "individual"
+      const charReq = (state.challengeMode === "individual" && supportsCharacterRequirement())
         ? document.querySelector("#challenge-character").value
         : "";
       const activeParams = getActiveGameParams();
@@ -754,12 +802,30 @@
 
     function updateSessionStats(data) {
       const stats = [document.querySelector("#session-eliminations"), document.querySelector("#session-wins"), document.querySelector("#session-losses")];
-      if (!data) { stats.forEach(el => el.textContent = "--"); return; }
+      const infWrap = document.querySelector("#fortnite-infinite-wrap");
+      if (!data) {
+        stats.forEach(el => el.textContent = "--");
+        if (infWrap) infWrap.hidden = true;
+        return;
+      }
       stats[0].textContent = number(data.eliminations).toLocaleString();
       stats[1].textContent = number(data.wins).toLocaleString();
       stats[2].textContent = number(data.losses).toLocaleString();
 
       const activeGame = String(data.gameTitle || "").trim();
+      const fn = data.fortnite || {};
+      const mnemonic = String(fn.currentTitleMnemonic || "").trim().toLowerCase();
+      const isFortniteActive = activeGame.toLowerCase() === "fortnite";
+      const showInfinite = isFortniteActive && ELIGIBLE_INFINITE_MNEMONICS.has(mnemonic);
+
+      if (infWrap) {
+        infWrap.hidden = !showInfinite;
+        if (showInfinite) {
+          document.querySelector("#fn-infinite-level").textContent = number(fn.infiniteLevel).toLocaleString();
+          document.querySelector("#fn-infinite-highest").textContent = number(fn.infiniteHighest).toLocaleString();
+        }
+      }
+
       if (activeGame && activeGame !== state.activeGameTitle) {
         state.activeGameTitle = activeGame;
         if (state.selectedSheet && activeGame.toLowerCase() !== state.selectedSheet.toLowerCase()) {
@@ -831,7 +897,10 @@
             const globalName = data.global_name || data.username;
             if (globalName && syncedRecord.leaderboardName && globalName !== syncedRecord.leaderboardName) {
               if (confirm(`Update leaderboard name from "${syncedRecord.leaderboardName}" to your Discord name "${globalName}"?`)) {
+                const previousName = syncedRecord.leaderboardName;
                 await update(ref(db, `users/${syncedRecord.recordKey}`), { leaderboardName: globalName });
+                syncedRecord.leaderboardName = globalName;
+                await syncUserProfileToLeaderboards(syncedRecord, { previousLeaderboardName: previousName });
               }
             }
             localStorage.setItem("discordId", data.id);
@@ -938,8 +1007,57 @@
 
       startPresence();
       startChallengeTracker();
+      subscribeToUsersAndPresence();
       subscribeToChallenges();
       loadGamesFromFirebase();
+    }
+
+    function subscribeToUsersAndPresence() {
+      if (unsubscribeUsers) unsubscribeUsers();
+      unsubscribeUsers = onValue(ref(db, "users"), (snap) => {
+        state.usersMap = snap.exists() ? snap.val() : {};
+        render();
+      });
+
+      if (unsubscribeSitePresence) unsubscribeSitePresence();
+      unsubscribeSitePresence = onValue(ref(db, "presence"), (snap) => {
+        state.sitePresence = snap.exists() ? snap.val() : {};
+        render();
+      });
+    }
+
+    function isPlayerOnlineOnSite(player) {
+      const sheetLower = String(state.selectedSheet || "").trim().toLowerCase();
+      const playerUserLower = String(player.gameUsername || "").trim().toLowerCase();
+      const playerNameLower = String(player.name || "").trim().toLowerCase();
+      const now = Date.now();
+
+      for (const [uKey, u] of Object.entries(state.usersMap || {})) {
+        if (!u || typeof u !== "object") continue;
+        const accs = u.gameAccounts || {};
+        const accUser = Object.entries(accs).find(([g]) => g.trim().toLowerCase() === sheetLower)?.[1];
+        const matchesUser =
+          (accUser && playerUserLower && String(accUser).trim().toLowerCase() === playerUserLower) ||
+          (playerNameLower && String(u.leaderboardName || "").trim().toLowerCase() === playerNameLower);
+
+        if (!matchesUser) continue;
+
+        const candidateKeys = [
+          uKey,
+          u.recordKey,
+          u.uid,
+          u.discordId ? `discord_${u.discordId}` : null,
+          u.discordId
+        ].filter(Boolean);
+
+        for (const pKey of candidateKeys) {
+          const pInfo = state.sitePresence?.[pKey];
+          if (pInfo && pInfo.online === true && now - Number(pInfo.lastSeen || 0) < 90000) {
+            return true;
+          }
+        }
+      }
+      return false;
     }
 
     onAuthStateChanged(auth, async (authUser) => {
@@ -1276,20 +1394,37 @@
       const query = state.query.toLowerCase();
       const isRL = state.selectedSheet.trim().toLowerCase() === "rocket league";
       const unitLabel = isRL ? "goals" : "eliminations";
-      const visible = state.players.filter(p => (state.filter === "all" || p.active) && (!query || `${p.name} ${p.character}`.toLowerCase().includes(query)));
+      const enriched = state.players.map(p => {
+        const siteOnline = isPlayerOnlineOnSite(p);
+        const gameOnline = Boolean(p.active);
+        let statusClass = "";
+        if (gameOnline && siteOnline) statusClass = "status-both";
+        else if (gameOnline) statusClass = "status-game";
+        else if (siteOnline) statusClass = "status-site";
+        return { ...p, siteOnline, gameOnline, statusClass };
+      });
+
+      const visible = enriched.filter(p =>
+        (state.filter === "all" || p.gameOnline || p.siteOnline) &&
+        (!query || `${p.name} ${p.character}`.toLowerCase().includes(query))
+      );
+
       list.replaceChildren(...visible.map((p, idx) => {
         const row = document.createElement("article");
         row.className = "entry";
         const place = p.placement || idx + 1;
         if (place <= 3) row.dataset.place = String(place);
         const initial = esc(p.name.slice(0, 1));
+        const statusTitle = p.gameOnline && p.siteOnline
+          ? "Online in game & on website"
+          : (p.gameOnline ? "Online in game" : (p.siteOnline ? "Online on website" : "Offline"));
 
         row.innerHTML = `
           <span class="rank">${place}</span>
           <button class="player player-trigger" type="button">
-            <div class="avatar"><span class="init">${initial}</span></div>
+            <div class="avatar ${p.statusClass}" title="${esc(statusTitle)}"><span class="init">${initial}</span></div>
             <div class="copy">
-              <div class="name-line"><span class="participation-dot${p.active?"":" inactive"}"></span><div class="name">${esc(p.name)}</div></div>
+              <div class="name-line"><div class="name">${esc(p.name)}</div></div>
               ${p.character ? `<div class="character-sub">${esc(p.character)}</div>` : ""}
             </div>
           </button>
@@ -1351,9 +1486,14 @@
     accountTrigger.addEventListener("click", () => { accountMenu.hidden = !accountMenu.hidden; });
 
     adminResetSessionBtn?.addEventListener("click", async () => {
-      if (confirm("Reset main session stats to 0?")) {
-        await update(ref(db, "session"), { eliminations: 0, wins: 0, losses: 0 });
-        toast("Session reset", "Session counts reset to 0.");
+      if (confirm("Reset main session stats and Fortnite session infinite record to 0?")) {
+        await update(ref(db), {
+          "session/eliminations": 0,
+          "session/wins": 0,
+          "session/losses": 0,
+          "session/fortnite/infiniteHighest": 0
+        });
+        toast("Session reset", "Session counts & Fortnite session infinite record reset to 0.");
       }
     });
 
@@ -1375,13 +1515,7 @@
 
       const targetSection = document.querySelector("#target-user-section");
       const targetSelect = document.querySelector("#challenge-target-select");
-      const charSection = document.querySelector("#character-requirement-section");
-      const charInput = document.querySelector("#challenge-character");
       const titleEl = document.querySelector("#challenge-title");
-
-      const isIndividual = mode === "individual";
-      charSection.hidden = !isIndividual;
-      if (!isIndividual) charInput.value = "";
 
       if (mode === "group") {
         titleEl.textContent = "Create Group Challenge";
@@ -1428,7 +1562,7 @@
       try {
         const isGroup = state.challengeMode === "group";
         const targetUserKey = isGroup ? "" : document.querySelector("#challenge-target-select").value;
-        const charReq = state.challengeMode === "individual"
+        const charReq = (state.challengeMode === "individual" && supportsCharacterRequirement())
           ? document.querySelector("#challenge-character").value
           : "";
         const activeParams = getActiveGameParams();

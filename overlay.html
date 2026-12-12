@@ -30,6 +30,14 @@
     .header-banner span.hide{opacity:0;transform:translateY(-16px)}
     .heading.flash-win .header-banner{color:#64e69b}
     .heading.flash-loss .header-banner{color:#ff766e}
+
+    .infinite-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-left:3px solid #64e69b;border-radius:6px;background:#111923e8;overflow:hidden}
+    .infinite-bar[hidden]{display:none}
+    .infinite-cell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px}
+    .infinite-cell+.infinite-cell{border-left:1px solid #ffffff20}
+    .infinite-label{color:var(--muted);font:700 11px/1 var(--body);letter-spacing:1px;text-transform:uppercase}
+    .infinite-val{color:#64e69b;font:800 26px/1 var(--display);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+
     .standings{overflow:hidden;border:1px solid var(--line);border-radius:6px;background:#111923e8}
     .entry{display:grid;min-height:62px;grid-template-columns:54px minmax(0,1fr) 92px;align-items:center;column-gap:12px;padding:7px 16px;border-top:1px solid #ffffff20;transition:background .2s;position:relative}
     .entry:first-child{border-top:0}
@@ -66,7 +74,7 @@
     .counter-number{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;will-change:transform}
     .counter-separator{display:inline-block;width:.22em;text-align:center;vertical-align:top;line-height:1}
     .counter-digit[hidden],.counter-separator[hidden]{display:none}
-    @media(max-width:520px){body{padding:7px}.heading{min-height:52px;padding:8px 11px}.game-title{font-size:22px}.record{gap:10px}.record-stat{font-size:28px}.entry{min-height:56px;grid-template-columns:39px minmax(0,1fr) 66px;column-gap:7px;padding:6px 10px}.rank{font-size:23px}.avatar{width:32px;height:32px;flex-basis:32px}.name{font-size:11px}.character{font-size:10px}.elims-label{font-size:7px}.elims{font-size:20px}.elimination-bubble{min-height:43px}.elimination-bubble img,.bubble-initial,.bubble-count{width:32px;height:32px;flex-basis:32px}}
+    @media(max-width:520px){body{padding:7px}.heading{min-height:52px;padding:8px 11px}.game-title{font-size:22px}.record{gap:10px}.record-stat{font-size:28px}.infinite-cell{padding:7px 11px}.infinite-label{font-size:9px}.infinite-val{font-size:21px}.entry{min-height:56px;grid-template-columns:39px minmax(0,1fr) 66px;column-gap:7px;padding:6px 10px}.rank{font-size:23px}.avatar{width:32px;height:32px;flex-basis:32px}.name{font-size:11px}.character{font-size:10px}.elims-label{font-size:7px}.elims{font-size:20px}.elimination-bubble{min-height:43px}.elimination-bubble img,.bubble-initial,.bubble-count{width:32px;height:32px;flex-basis:32px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
     .overlay.no-character-column .entry{grid-template-columns:54px minmax(0,1fr) 92px}
     @media(max-width:520px){.overlay.no-character-column .entry{grid-template-columns:39px minmax(0,1fr) 66px}}
@@ -84,6 +92,16 @@
       </div>
       <div class="header-banner" id="header-banner"></div>
     </header>
+    <section class="infinite-bar" id="infinite-bar" aria-label="Fortnite Infinite Level" hidden>
+      <div class="infinite-cell">
+        <span class="infinite-label">Infinite Level</span>
+        <span class="infinite-val" id="fn-infinite-level">0</span>
+      </div>
+      <div class="infinite-cell">
+        <span class="infinite-label">Session Record</span>
+        <span class="infinite-val" id="fn-infinite-record">0</span>
+      </div>
+    </section>
     <section class="standings" id="standings" aria-label="Top leaderboard positions"></section>
     <section class="elimination-feed" id="elimination-feed" aria-label="Recent eliminations" aria-live="polite" hidden></section>
   </main>
@@ -105,6 +123,11 @@
       firebaseDatabaseUrl: "https://kill-tracker-e3083-default-rtdb.firebaseio.com/"
     };
 
+    const ELIGIBLE_INFINITE_MNEMONICS = new Set([
+      "experience_br",
+      "experience_brotherbouquet"
+    ]);
+
     const urlParams = new URLSearchParams(window.location.search);
     const discordParam = (urlParams.get("discordId") || urlParams.get("discord") || "").trim().replace(/^discord_/i, "");
     const rawIdParam = (urlParams.get("uid") || urlParams.get("id") || "").trim();
@@ -118,6 +141,7 @@
     const headerBox = document.querySelector("#header-box");
     const headerContent = document.querySelector("#header-content");
     const headerBanner = document.querySelector("#header-banner");
+    const infiniteBar = document.querySelector("#infinite-bar");
     const standings = document.querySelector("#standings");
     const feed = document.querySelector("#elimination-feed");
     const bridge = document.querySelector("#access-bridge");
@@ -135,6 +159,8 @@
     let unsubscribeLeaderboard = null;
     let previousWins = null;
     let previousLosses = null;
+    let previousInfiniteLevel = null;
+    let previousInfiniteRecord = null;
     let previousEliminations = new Map();
     const eliminationBubbles = new Map();
     let hasLeaderboardSnapshot = false;
@@ -144,537 +170,565 @@
       return Number.isFinite(parsed) ? parsed : 0;
     }
 
-    function numberRow(row) {
-      return {
-        image: String(row[0] ?? "").trim(),
-        eliminations: number(row[1]),
-        name: String(row[2] ?? "").trim(),
-        gameUsername: String(row[3] ?? "").trim(),
-        character: String(row[4] ?? "").trim(),
-        active: Boolean(row[5]),
-        placement: number(row[6])
-      };
+    function normalized(value) {
+      return String(value ?? "").trim().toLowerCase();
     }
 
-    function compare(a, b) {
-      if (a.placement && b.placement) return a.placement - b.placement;
-      if (a.placement) return -1;
-      if (b.placement) return 1;
-      return b.eliminations - a.eliminations;
-    }
-
-    function showError(message) {
-      status.textContent = message;
-      status.hidden = false;
+    function showStatus(message) {
       root.hidden = true;
+      status.hidden = false;
+      status.textContent = message;
     }
 
-    function showOverlay() {
+    function hideStatus() {
       status.hidden = true;
       root.hidden = false;
     }
 
-    function resolveUserFromFirebase(users) {
-      const list = Object.values(users || {});
+    function triggerHeaderBanner(text, type) {
+      if (!headerBox || !headerContent || !headerBanner) return;
+      clearTimeout(headerBox._bannerTimer);
+
+      headerContent.classList.add("fade-out");
+      headerBox.classList.remove("flash-win", "flash-loss");
+      headerBox.classList.add(type === "win" ? "flash-win" : "flash-loss");
+
+      headerBanner.replaceChildren(...text.split("").map(char => {
+        const span = document.createElement("span");
+        span.textContent = char === " " ? "\u00A0" : char;
+        return span;
+      }));
+
+      const spans = [...headerBanner.querySelectorAll("span")];
+      spans.forEach((s, idx) => {
+        setTimeout(() => s.classList.add("show"), 180 + idx * 45);
+      });
+
+      headerBox._bannerTimer = setTimeout(() => {
+        spans.forEach((s, idx) => {
+          setTimeout(() => s.classList.add("hide"), idx * 35);
+        });
+        setTimeout(() => {
+          headerBanner.replaceChildren();
+          headerBox.classList.remove("flash-win", "flash-loss");
+          headerContent.classList.remove("fade-out");
+        }, 300 + spans.length * 35);
+      }, 2800);
+    }
+
+    class RollingCounter {
+      constructor(element, initialValue = 0) {
+        this.element = element;
+        this.digits = [];
+        this.separators = [];
+        this.currentValue = Math.max(0, Math.floor(Number(initialValue) || 0));
+        this.element.classList.add("counter-counter");
+        this.element.setAttribute("aria-label", this.currentValue.toLocaleString("en-US"));
+        this.build(this.currentValue.toLocaleString("en-US"));
+      }
+
+      build(formatted) {
+        this.element.replaceChildren();
+        this.digits = [];
+        this.separators = [];
+
+        for (const char of formatted) {
+          if (/\d/.test(char)) {
+            const box = document.createElement("span");
+            box.className = "counter-digit";
+            box.setAttribute("aria-hidden", "true");
+
+            const num = document.createElement("span");
+            num.className = "counter-number";
+            num.textContent = char;
+
+            box.append(num);
+            this.element.append(box);
+            this.digits.push({ box, currentEl: num, val: Number(char) });
+          } else {
+            const sep = document.createElement("span");
+            sep.className = "counter-separator";
+            sep.setAttribute("aria-hidden", "true");
+            sep.textContent = char;
+            this.element.append(sep);
+            this.separators.push(sep);
+          }
+        }
+      }
+
+      setValue(nextValue, instant = false) {
+        const clean = Math.max(0, Math.floor(Number(nextValue) || 0));
+        const formatted = clean.toLocaleString("en-US");
+        this.element.setAttribute("aria-label", formatted);
+
+        if (instant || clean === this.currentValue) {
+          this.currentValue = clean;
+          this.build(formatted);
+          return;
+        }
+
+        const direction = clean > this.currentValue ? 1 : -1;
+        this.currentValue = clean;
+
+        const nextDigits = formatted.replace(/\D/g, "").split("").map(Number);
+        if (nextDigits.length !== this.digits.length) {
+          this.build(formatted);
+          return;
+        }
+
+        nextDigits.forEach((targetDigit, idx) => {
+          const slot = this.digits[idx];
+          if (!slot || slot.val === targetDigit) return;
+
+          const oldEl = slot.currentEl;
+          const newEl = document.createElement("span");
+          newEl.className = "counter-number";
+          newEl.textContent = String(targetDigit);
+          newEl.style.transform = `translateY(${direction > 0 ? "100%" : "-100%"})`;
+          slot.box.append(newEl);
+
+          slot.val = targetDigit;
+          slot.currentEl = newEl;
+
+          void newEl.offsetWidth;
+
+          oldEl.style.transition = "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)";
+          newEl.style.transition = "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)";
+          oldEl.style.transform = `translateY(${direction > 0 ? "-100%" : "100%"})`;
+          newEl.style.transform = "translateY(0%)";
+
+          setTimeout(() => {
+            if (oldEl.parentNode === slot.box) oldEl.remove();
+          }, 450);
+        });
+      }
+    }
+
+    const winsCounter = new RollingCounter(document.querySelector("#session-wins"), 0);
+    const lossesCounter = new RollingCounter(document.querySelector("#session-losses"), 0);
+    const infiniteLevelCounter = new RollingCounter(document.querySelector("#fn-infinite-level"), 0);
+    const infiniteRecordCounter = new RollingCounter(document.querySelector("#fn-infinite-record"), 0);
+
+    function findUserInCache(usersObj) {
+      if (!usersObj || typeof usersObj !== "object") return null;
       if (discordId) {
-        return list.find(u => String(u?.discordId || "").trim() === discordId) || null;
+        return Object.values(usersObj).find(u =>
+          u && String(u.discordId || "").trim().replace(/^discord_/i, "") === discordId
+        ) || null;
       }
       if (uid) {
-        return users[uid] || list.find(u => u?.uid === uid || u?.authUid === uid || String(u?.discordId || "").trim() === uid.replace(/^discord_/i, "")) || null;
+        if (usersObj[uid]) return usersObj[uid];
+        return Object.values(usersObj).find(u =>
+          u && (u.uid === uid || u.authUid === uid || String(u.discordId || "").trim() === uid)
+        ) || null;
       }
       return null;
     }
 
-    function getGameUsernameForUser(userRec, gameTitle) {
-      if (!userRec || !userRec.gameAccounts) return "";
-      const target = String(gameTitle || "").trim().toLowerCase();
-      const match = Object.entries(userRec.gameAccounts).find(
-        ([g]) => g.trim().toLowerCase() === target
+    function resolveGameUsernameFromUser(userRecord, gameName) {
+      if (!userRecord || !userRecord.gameAccounts) return "";
+      const target = normalized(gameName);
+      if (!target) return "";
+      const entry = Object.entries(userRecord.gameAccounts).find(
+        ([g]) => normalized(g) === target
       );
-      return match ? String(match[1] || "").trim() : "";
+      return entry ? String(entry[1] || "").trim() : "";
     }
 
-    function sendAccessRequest(requestId) {
-      if (bridgeWindow && bridgeOrigin) {
-        bridgeWindow.postMessage({ bridge: "leaderboard-access", channel, type: "overlay", uid, requestId }, bridgeOrigin);
-      }
-    }
+    function connectBridge() {
+      if (!CONFIG.accessBridgeUrl) return Promise.reject(new Error("Missing access bridge URL."));
+      const url = new URL(CONFIG.accessBridgeUrl);
+      url.searchParams.set("bridge", "overlay");
+      url.searchParams.set("origin", window.location.origin);
+      url.searchParams.set("channel", channel);
+      bridgeOrigin = url.origin;
 
-    function buildCounter(element, from, to) {
-      element.className = "counter-counter";
-      element.replaceChildren();
-      const maxValue = Math.max(Math.abs(from), Math.abs(to), 1);
-      const digitCount = Math.floor(Math.log10(maxValue)) + 1;
-      const places = Array.from({ length: digitCount }, (_, index) => 10 ** (digitCount - index - 1));
-      const formatted = maxValue.toLocaleString("en-US");
-      let digitIndex = 0;
-      for (const character of formatted) {
-        if (character === ",") {
-          const separator = document.createElement("span");
-          separator.className = "counter-separator";
-          separator.dataset.threshold = String(places[digitIndex] * 10);
-          separator.textContent = ",";
-          element.append(separator);
-          continue;
-        }
-        const place = places[digitIndex++];
-        const digit = document.createElement("span");
-        digit.className = "counter-digit";
-        digit.dataset.place = String(place);
-        for (let value = 0; value < 10; value++) {
-          const numberElement = document.createElement("span");
-          numberElement.className = "counter-number";
-          numberElement.textContent = String(value);
-          digit.append(numberElement);
-        }
-        element.append(digit);
-      }
-      setCounterValue(element, from);
-    }
-
-    function setCounterValue(element, value) {
-      for (const digit of element.querySelectorAll(".counter-digit")) {
-        const place = Number(digit.dataset.place);
-        digit.hidden = value < place && place > 1;
-        const placeValue = Math.floor(value / place) % 10;
-        digit.querySelectorAll(".counter-number").forEach((numberElement, index) => {
-          let offset = (10 + index - placeValue) % 10;
-          if (offset > 5) offset -= 10;
-          numberElement.style.transform = `translateY(${offset * 100}%)`;
-        });
-      }
-      for (const separator of element.querySelectorAll(".counter-separator")) {
-        separator.hidden = value < Number(separator.dataset.threshold);
-      }
-    }
-
-    function animateCounter(element, from, to) {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setCounterValue(element, to);
-        return;
-      }
-      const digits = Array.from(element.querySelectorAll(".counter-digit")).map(digit => {
-        const place = Number(digit.dataset.place);
-        return {
-          digit,
-          place,
-          fromVal: Math.floor(from / place),
-          toVal: Math.floor(to / place),
-          numberElements: Array.from(digit.querySelectorAll(".counter-number"))
-        };
-      });
-      const separators = Array.from(element.querySelectorAll(".counter-separator")).map(separator => ({
-        separator,
-        threshold: Number(separator.dataset.threshold)
-      }));
-      const started = performance.now();
-      const duration = 1100;
-
-      function tick(now) {
-        const progress = Math.min(1, (now - started) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const currentTotal = from + (to - from) * eased;
-        for (const { digit, place, fromVal, toVal, numberElements } of digits) {
-          digit.hidden = currentTotal < place && place > 1;
-          const currentVal = fromVal + (toVal - fromVal) * eased;
-          const placeValue = currentVal % 10;
-          numberElements.forEach((numberElement, index) => {
-            let offset = (10 + index - placeValue) % 10;
-            if (offset > 5) offset -= 10;
-            numberElement.style.transform = `translateY(${offset * 100}%)`;
-          });
-        }
-        for (const { separator, threshold } of separators) separator.hidden = currentTotal < threshold;
-        if (progress < 1) requestAnimationFrame(tick);
-        else setCounterValue(element, to);
-      }
-      requestAnimationFrame(tick);
-    }
-
-    function updateCounter(element, value, previous) {
-      buildCounter(element, previous ?? 0, value);
-      animateCounter(element, previous ?? 0, value);
-    }
-
-    function updateRecord(element, value, previous, kind) {
-      if (previous !== null && value !== previous) {
-        const isWin = kind === "win";
-        const bannerText = isWin ? "VICTORY" : "DEFEAT";
-        const flashClass = isWin ? "flash-win" : "flash-loss";
-
-        headerContent.classList.add("fade-out");
-
-        window.setTimeout(() => {
-          headerBox.classList.add(flashClass);
-          headerBanner.replaceChildren(...bannerText.split("").map(char => {
-            const span = document.createElement("span");
-            span.textContent = char === " " ? "\u00a0" : char;
-            return span;
-          }));
-
-          const spans = headerBanner.querySelectorAll("span");
-          spans.forEach((span, index) => {
-            window.setTimeout(() => span.classList.add("show"), index * 50);
-          });
-
-          window.setTimeout(() => {
-            spans.forEach((span, index) => {
-              window.setTimeout(() => {
-                span.classList.remove("show");
-                span.classList.add("hide");
-              }, index * 40);
-            });
-
-            window.setTimeout(() => {
-              headerBox.classList.remove(flashClass);
-              headerBanner.replaceChildren();
-              headerContent.classList.remove("fade-out");
-              window.setTimeout(() => {
-                updateCounter(element, value, previous);
-                if (value > previous && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                  const stat = element.closest(".record-stat");
-                  stat.animate([
-                    { transform: "scale(1)" },
-                    { transform: "scale(1.12)", offset: 0.35 },
-                    { transform: "scale(1)" }
-                  ], { duration: 700, easing: "ease-out" });
-                }
-              }, 300);
-            }, spans.length * 40 + 300);
-
-          }, 1800);
-
-        }, 300);
-      } else {
-        updateCounter(element, value, previous ?? 0);
-      }
-    }
-
-    function attachLeaderboard(id) {
-      if (unsubscribeLeaderboard) unsubscribeLeaderboard();
-      leaderboardId = String(id || "");
-      if (!leaderboardId) {
-        showError("The active game leaderboard is not available yet.");
-        return;
-      }
-      unsubscribeLeaderboard = onValue(ref(database, `leaderboards/${leaderboardId}`), snapshot => {
-        const data = snapshot.val();
-        renderOverlay(data?.rows || []);
-      }, error => showError(`Could not load the leaderboard: ${error.message}`));
-    }
-
-    function clearEliminationBubbles() {
-      eliminationBubbles.forEach(bubble => window.clearTimeout(bubble.timer));
-      eliminationBubbles.clear();
-      feed.replaceChildren();
-      feed.hidden = true;
-    }
-
-    function showEliminationBubble(player, delta) {
-      const key = player.gameUsername.trim().toLocaleLowerCase();
-      let bubble = eliminationBubbles.get(key);
-      if (!bubble) {
-        const element = document.createElement("div");
-        element.className = "elimination-bubble";
-        element.setAttribute("role", "status");
-
-        const initial = document.createElement("span");
-        initial.className = "bubble-initial";
-        initial.textContent = player.name.slice(0, 1) || "?";
-        element.append(initial);
-
-        try {
-          const imageUrl = new URL(player.image);
-          if (imageUrl.protocol === "https:") {
-            const image = document.createElement("img");
-            image.src = imageUrl.href;
-            image.alt = "";
-            image.referrerPolicy = "no-referrer";
-            image.addEventListener("load", () => initial.remove(), { once: true });
-            element.replaceChild(image, initial);
+      return new Promise((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error("Access check timed out.")), 15000);
+        const onMessage = event => {
+          if (event.origin !== bridgeOrigin || !event.data || event.data.channel !== channel) return;
+          if (event.data.type === "overlay_bridge_ready") {
+            window.clearTimeout(timeout);
+            bridgeWindow = event.source || bridge.contentWindow;
+            resolve();
+            return;
           }
-        } catch {}
-
-        const name = document.createElement("span");
-        name.className = "bubble-name";
-        name.textContent = player.name || "Unnamed player";
-
-        const count = document.createElement("span");
-        count.className = "bubble-count";
-        element.append(name, count);
-
-        bubble = { element, count, total: 0, timer: 0 };
-        eliminationBubbles.set(key, bubble);
-        feed.append(element);
-        feed.hidden = false;
-      } else {
-        bubble.element.querySelector(".bubble-name").textContent = player.name || "Unnamed player";
-      }
-
-      bubble.total += delta;
-      bubble.count.textContent = `+${bubble.total}`;
-
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        bubble.element.animate([
-          { transform: "scale(1)" },
-          { transform: "scale(1.04)", offset: 0.45 },
-          { transform: "scale(1)" }
-        ], { duration: 320, easing: "ease-out" });
-      }
-
-      window.clearTimeout(bubble.timer);
-      bubble.timer = window.setTimeout(() => {
-        if (eliminationBubbles.get(key) !== bubble) return;
-        bubble.element.animate([
-          { opacity: 1, transform: "translateY(0)" },
-          { opacity: 0, transform: "translateY(5px)" }
-        ], { duration: 180, easing: "ease-in" }).onfinish = () => {
-          if (eliminationBubbles.get(key) !== bubble) return;
-          bubble.element.remove();
-          eliminationBubbles.delete(key);
-          feed.hidden = eliminationBubbles.size === 0;
+          if (event.data.type === "overlay_bridge_response" && pending.has(event.data.requestId)) {
+            const waiter = pending.get(event.data.requestId);
+            pending.delete(event.data.requestId);
+            window.clearTimeout(waiter.timeout);
+            event.data.ok ? waiter.resolve(event.data.data) : waiter.reject(new Error(event.data.error || "Access request failed."));
+          }
         };
-      }, 5000);
+        window.addEventListener("message", onMessage);
+        bridge.addEventListener("error", () => { window.clearTimeout(timeout); reject(new Error("Access bridge could not load.")); }, { once: true });
+        bridge.src = url.toString();
+      });
     }
 
-    function makeOverlayEntry(player, index, previousValue, deltaVal) {
-      const row = document.createElement("article");
+    function bridgeRequest(action, payload = {}) {
+      if (!bridgeWindow) return Promise.reject(new Error("Access bridge is not ready."));
+      const requestId = crypto.randomUUID();
+      return new Promise((resolve, reject) => {
+        const timeout = window.setTimeout(() => { pending.delete(requestId); reject(new Error("Access request timed out.")); }, 15000);
+        pending.set(requestId, { resolve, reject, timeout });
+        bridgeWindow.postMessage({ type: "overlay_bridge_request", channel, requestId, action, payload }, bridgeOrigin);
+      });
+    }
+
+    function parsePlayers(data) {
+      let rows = [];
+      if (data && Array.isArray(data.rows)) {
+        rows = data.rows;
+      } else if (data && data.players && typeof data.players === "object") {
+        rows = Object.values(data.players).map(p => [
+          p.image || "",
+          number(p.eliminations),
+          p.leaderboardName || p.name || "",
+          p.gameUsername || "",
+          p.character || p.mvp || "",
+          Boolean(p.active),
+          number(p.placement)
+        ]);
+      }
+
+      const players = rows.map(r => ({
+        image: String(r[0] || "").trim(),
+        eliminations: number(r[1]),
+        name: String(r[2] || "").trim(),
+        gameUsername: String(r[3] || "").trim(),
+        character: String(r[4] || "").trim(),
+        active: r[5] === true || String(r[5]).toLowerCase() === "true",
+        placement: number(r[6])
+      })).filter(p => p.name && p.gameUsername);
+
+      players.sort((a, b) => {
+        if (a.placement && b.placement && a.placement !== b.placement) return a.placement - b.placement;
+        if (a.placement && !b.placement) return -1;
+        if (!a.placement && b.placement) return 1;
+        return b.eliminations - a.eliminations;
+      });
+      return players;
+    }
+
+    function selectStandings(players) {
+      const currentUser = gameUsername ? players.find(player => normalized(player.gameUsername) === normalized(gameUsername)) : null;
+      const topThree = players.slice(0, 3);
+      if (!currentUser || topThree.some(player => normalized(player.gameUsername) === normalized(currentUser.gameUsername))) {
+        return topThree;
+      }
+      return [...players.slice(0, 2), currentUser];
+    }
+
+    function avatar(player) {
+      const frame = document.createElement("div");
+      frame.className = "avatar";
+      const initial = document.createElement("span");
+      initial.textContent = player.name.slice(0, 1);
+      frame.append(initial);
+      if (player.image) {
+        const image = document.createElement("img");
+        image.src = player.image;
+        image.alt = "";
+        image.addEventListener("error", () => image.remove());
+        frame.append(image);
+      }
+      return frame;
+    }
+
+    function row(player, index, showCharacterColumn = true, elimsUnitText = "Eliminations") {
+      const item = document.createElement("article");
       const place = player.placement || index + 1;
-      const key = player.gameUsername.trim().toLocaleLowerCase();
-      row.className = "entry";
-      row.dataset.place = String(Math.min(place, 3));
-      row.dataset.playerKey = key;
+      const isYou = Boolean(gameUsername) && normalized(player.gameUsername) === normalized(gameUsername);
+      item.className = "entry";
+      if (place <= 3) item.dataset.place = String(place);
 
       const rank = document.createElement("span");
       rank.className = "rank";
-      rank.textContent = String(place);
+      rank.textContent = `#${place}`;
 
-      const playerInfo = document.createElement("div");
-      playerInfo.className = "player-info";
+      const info = document.createElement("div");
+      info.className = "player-info";
+      info.append(avatar(player));
 
-      const avatar = document.createElement("div");
-      avatar.className = "avatar";
-      const initial = document.createElement("span");
-      initial.textContent = player.name.slice(0, 1) || "?";
-      avatar.append(initial);
-
-      try {
-        const imageUrl = new URL(player.image);
-        if (imageUrl.protocol === "https:") {
-          const image = document.createElement("img");
-          image.src = imageUrl.href;
-          image.alt = "";
-          image.referrerPolicy = "no-referrer";
-          image.addEventListener("load", () => initial.remove(), { once: true });
-          avatar.append(image);
-        }
-      } catch {}
-
-      const playerDetails = document.createElement("div");
-      playerDetails.className = "player-details";
+      const details = document.createElement("div");
+      details.className = "player-details";
 
       const nameRow = document.createElement("div");
       nameRow.className = "name-row";
 
       const name = document.createElement("span");
       name.className = "name";
-      name.textContent = player.name || "Unnamed player";
+      name.textContent = player.name;
       nameRow.append(name);
 
-      if (gameUsername && key === gameUsername.trim().toLocaleLowerCase()) {
+      if (isYou) {
         const you = document.createElement("span");
         you.className = "you";
         you.textContent = "You";
         nameRow.append(you);
       }
+      details.append(nameRow);
 
-      if (activeGame.toLocaleLowerCase() !== "fortnite") {
-        const character = document.createElement("span");
-        character.className = "character";
-        const isCS2 = activeGame.toLocaleLowerCase() === "counter-strike 2";
-        character.textContent = player.character || "—";
-        character.title = isCS2 ? "MVPs" : "Character";
-        playerDetails.append(nameRow, character);
-      } else {
-        playerDetails.append(nameRow);
+      if (showCharacterColumn && player.character) {
+        const charEl = document.createElement("div");
+        charEl.className = "character";
+        charEl.textContent = player.character;
+        details.append(charEl);
       }
-      playerInfo.append(avatar, playerDetails);
+
+      info.append(details);
 
       const elims = document.createElement("div");
       elims.className = "elims";
-      elims.setAttribute("aria-label", `${player.eliminations.toLocaleString()} eliminations`);
-
       const count = document.createElement("span");
-      count.setAttribute("aria-hidden", "true");
-      buildCounter(count, previousValue ?? 0, player.eliminations);
-
+      count.textContent = player.eliminations.toLocaleString("en-US");
       const label = document.createElement("span");
       label.className = "elims-label";
-      label.textContent = "Elims";
-
+      label.textContent = elimsUnitText;
       elims.append(count, label);
 
-      if (deltaVal && deltaVal > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const popup = document.createElement("span");
-        popup.className = "elim-popup";
-        popup.textContent = `+${deltaVal}`;
-        elims.append(popup);
+      if (player._recentGain && player._recentGain > 0) {
+        const pop = document.createElement("span");
+        pop.className = "elim-popup";
+        pop.textContent = `+${player._recentGain}`;
+        elims.append(pop);
       }
 
-      animateCounter(count, previousValue ?? 0, player.eliminations);
-
-      row.append(rank, playerInfo, elims);
-      return row;
+      item.append(rank, info, elims);
+      return item;
     }
 
-    function renderOverlay(rows) {
-      // Only include currently online/active players for the current game
-      const players = rows
-        .map(numberRow)
-        .filter(player => (player.name || player.gameUsername) && player.active)
-        .sort(compare);
-
-      const ownIndex = gameUsername
-        ? players.findIndex(player => player.gameUsername.trim().toLocaleLowerCase() === gameUsername.trim().toLocaleLowerCase())
-        : -1;
-      const visible = players.slice(0, 3);
-      if (ownIndex > 2) visible[2] = players[ownIndex];
-
-      const visibleKeys = new Set(visible.map(player => player.gameUsername.trim().toLocaleLowerCase()));
-      const deltas = new Map();
-
-      if (hasLeaderboardSnapshot) {
-        players.forEach(player => {
-          const key = player.gameUsername.trim().toLocaleLowerCase();
-          const oldValue = previousEliminations.get(key) ?? player.eliminations;
-          const diff = player.eliminations - oldValue;
-          if (diff > 0) {
-            deltas.set(key, diff);
-            if (!visibleKeys.has(key)) {
-              showEliminationBubble(player, diff);
-            }
-          }
-        });
+    function bubbleAvatar(player) {
+      if (player.image) {
+        const image = document.createElement("img");
+        image.src = player.image;
+        image.alt = "";
+        image.addEventListener("error", () => image.replaceWith(bubbleInitial(player)));
+        return image;
       }
+      return bubbleInitial(player);
+    }
 
-      standings.replaceChildren(...visible.map((player, index) => {
-        const key = player.gameUsername.trim().toLocaleLowerCase();
-        return makeOverlayEntry(player, index, previousEliminations.get(key), deltas.get(key));
+    function bubbleInitial(player) {
+      const initial = document.createElement("span");
+      initial.className = "bubble-initial";
+      initial.textContent = player.name.slice(0, 1);
+      return initial;
+    }
+
+    function renderEliminationFeed() {
+      const entries = [...eliminationBubbles.values()];
+      feed.hidden = entries.length === 0;
+      feed.replaceChildren(...entries.map(entry => {
+        const bubble = document.createElement("div");
+        bubble.className = "elimination-bubble";
+        const name = document.createElement("span");
+        name.className = "bubble-name";
+        name.textContent = entry.player.name;
+        const count = document.createElement("span");
+        count.className = "bubble-count";
+        count.textContent = `+${entry.count.toLocaleString("en-US")}`;
+        bubble.append(bubbleAvatar(entry.player), name, count);
+        return bubble;
       }));
-
-      previousEliminations = new Map(players.map(player => [player.gameUsername.trim().toLocaleLowerCase(), player.eliminations]));
-      hasLeaderboardSnapshot = true;
-
-      if (!players.length) showError("No online leaderboard players are available for the active game.");
-      else showOverlay();
     }
 
-    function handleOverlaySession(session) {
-      if (!session) {
-        showError("Waiting for the session sheet to sync.");
+    function recordElimination(player, delta) {
+      const key = normalized(player.gameUsername) || normalized(player.name);
+      const existing = eliminationBubbles.get(key);
+      if (existing) window.clearTimeout(existing.timer);
+      const timer = window.setTimeout(() => {
+        eliminationBubbles.delete(key);
+        renderEliminationFeed();
+      }, 6000);
+      eliminationBubbles.set(key, { player, count: (existing ? existing.count : 0) + delta, timer });
+      renderEliminationFeed();
+    }
+
+    function trackEliminationChanges(players) {
+      const current = new Map();
+      const recentGains = new Map();
+      for (const player of players) {
+        const key = normalized(player.gameUsername) || normalized(player.name);
+        current.set(key, player.eliminations);
+        if (hasLeaderboardSnapshot) {
+          const previous = previousEliminations.get(key) ?? 0;
+          if (player.eliminations > previous) {
+            const diff = player.eliminations - previous;
+            recordElimination(player, diff);
+            recentGains.set(key, diff);
+          }
+        }
+      }
+      previousEliminations = current;
+      hasLeaderboardSnapshot = true;
+      return recentGains;
+    }
+
+    function renderLeaderboard(data) {
+      const players = parsePlayers(data);
+      const recentGains = trackEliminationChanges(players);
+      const visible = selectStandings(players).map(p => {
+        const key = normalized(p.gameUsername) || normalized(p.name);
+        return { ...p, _recentGain: recentGains.get(key) || 0 };
+      });
+      const gameLower = normalized(activeGame);
+      const isFortnite = gameLower === "fortnite";
+      const isRL = gameLower === "rocket league";
+      const showCharacterColumn = !isFortnite;
+      const elimsUnitText = isRL ? "Goals" : "Eliminations";
+
+      root.classList.toggle("no-character-column", !showCharacterColumn);
+      if (!visible.length) {
+        standings.innerHTML = "";
+        showStatus(`Waiting for ${activeGame || "active game"} players…`);
         return;
       }
-      updateRecord(document.querySelector("#session-wins"), number(session.wins), previousWins, "win");
-      updateRecord(document.querySelector("#session-losses"), number(session.losses), previousLosses, "loss");
-      previousWins = number(session.wins);
-      previousLosses = number(session.losses);
+      standings.replaceChildren(...visible.map((p, idx) => row(p, idx, showCharacterColumn, elimsUnitText)));
+      hideStatus();
+    }
 
-      const nextTitle = String(session.gameTitle || "").trim();
-      title.textContent = nextTitle || "No active game";
-      title.title = nextTitle;
+    function renderSession(session) {
+      if (!session) return;
+      const nextGame = String(session.gameTitle || "").trim();
+      const nextLeaderboardId = String(session.gameSheetId || session.activeGameId || "").trim();
+      const nextWins = number(session.wins);
+      const nextLosses = number(session.losses);
 
-      if (nextTitle !== activeGame) {
-        activeGame = nextTitle;
-        document.querySelector(".overlay")?.classList.toggle("no-character-column", activeGame.toLocaleLowerCase() === "fortnite");
-        gameUsername = "";
-        hasLeaderboardSnapshot = false;
-        previousEliminations.clear();
-        clearEliminationBubbles();
-        if (!activeGame) {
-          showError("No active game set.");
+      if (previousWins !== null && nextWins > previousWins) {
+        triggerHeaderBanner("VICTORY", "win");
+      } else if (previousLosses !== null && nextLosses > previousLosses) {
+        triggerHeaderBanner("DEFEAT", "loss");
+      }
+
+      winsCounter.setValue(nextWins, previousWins === null);
+      lossesCounter.setValue(nextLosses, previousLosses === null);
+      previousWins = nextWins;
+      previousLosses = nextLosses;
+
+      if (nextGame) {
+        activeGame = nextGame;
+        title.textContent = nextGame;
+        const userRec = findUserInCache(usersCache);
+        if (userRec) {
+          gameUsername = resolveGameUsernameFromUser(userRec, nextGame);
+        }
+      }
+
+      // Fortnite Infinite Level display (only when active game is Fortnite & mode is experience_br or experience_brotherbouquet)
+      const fn = session.fortnite || {};
+      const mnemonic = normalized(fn.currentTitleMnemonic);
+      const isFortniteActive = normalized(activeGame) === "fortnite";
+      const showInfinite = isFortniteActive && ELIGIBLE_INFINITE_MNEMONICS.has(mnemonic);
+
+      if (infiniteBar) {
+        infiniteBar.hidden = !showInfinite;
+        if (showInfinite) {
+          const nextInfLevel = number(fn.infiniteLevel);
+          const nextInfRecord = number(fn.infiniteHighest);
+          infiniteLevelCounter.setValue(nextInfLevel, previousInfiniteLevel === null);
+          infiniteRecordCounter.setValue(nextInfRecord, previousInfiniteRecord === null);
+          previousInfiniteLevel = nextInfLevel;
+          previousInfiniteRecord = nextInfRecord;
+        }
+      }
+
+      if (nextLeaderboardId && nextLeaderboardId !== leaderboardId) {
+        leaderboardId = nextLeaderboardId;
+        subscribeToLeaderboard(nextLeaderboardId);
+      } else if (!nextLeaderboardId && nextGame && !leaderboardId) {
+        resolveLeaderboardByGameName(nextGame);
+      }
+    }
+
+    async function resolveLeaderboardByGameName(gameName) {
+      if (!database || !gameName) return;
+      try {
+        const snap = await get(ref(database, "leaderboards"));
+        if (!snap.exists()) return;
+        const boards = snap.val();
+        const found = Object.entries(boards).find(
+          ([, b]) => normalized(b?.name) === normalized(gameName)
+        );
+        if (found && found[0] !== leaderboardId) {
+          leaderboardId = found[0];
+          subscribeToLeaderboard(leaderboardId);
+        }
+      } catch (e) {}
+    }
+
+    function subscribeToLeaderboard(id) {
+      if (!database || !id) return;
+      if (unsubscribeLeaderboard) unsubscribeLeaderboard();
+      hasLeaderboardSnapshot = false;
+      previousEliminations.clear();
+      eliminationBubbles.clear();
+      renderEliminationFeed();
+
+      unsubscribeLeaderboard = onValue(
+        ref(database, `leaderboards/${id}`),
+        snapshot => renderLeaderboard(snapshot.val()),
+        () => showStatus("Unable to read live leaderboard updates.")
+      );
+    }
+
+    async function startOverlay() {
+      if (!discordId && !uid) {
+        showStatus("Add ?discordId=<your-discord-id> to the overlay URL.");
+        return;
+      }
+      if (!CONFIG.firebaseDatabaseUrl) {
+        showStatus("Firebase Database URL is missing.");
+        return;
+      }
+
+      const app = initializeApp({ ...FIREBASE_CONFIG, databaseURL: CONFIG.firebaseDatabaseUrl });
+      database = getDatabase(app);
+
+      try {
+        await connectBridge();
+        const access = await bridgeRequest("overlayAccess", { uid, discordId });
+        if (!access.authorized) {
+          showStatus("Access denied for this ID.");
           return;
         }
-
-        if (!uid && !discordId) {
-          attachLeaderboard(session.gameSheetId);
-        } else {
-          const fbUser = resolveUserFromFirebase(usersCache);
-          if (fbUser) {
-            gameUsername = getGameUsernameForUser(fbUser, activeGame);
-            attachLeaderboard(session.gameSheetId);
-          } else if (discordId) {
-            showError("Discord ID is not linked to an approved user account.");
-          } else {
-            showError("Checking overlay access for the active game…");
-            const id = crypto.randomUUID();
-            pending.set(id, { gameTitle: activeGame, gameSheetId: session.gameSheetId });
-            sendAccessRequest(id);
-          }
-        }
-      } else if ((gameUsername || (!uid && !discordId)) && String(session.gameSheetId || "") !== leaderboardId) {
-        attachLeaderboard(session.gameSheetId);
-      }
-    }
-
-    async function connect() {
-      const app = initializeApp(FIREBASE_CONFIG);
-      database = getDatabase(app, CONFIG.firebaseDatabaseUrl);
-      if (uid || discordId) {
-        const usersSnap = await get(ref(database, "users")).catch(() => null);
-        if (usersSnap && usersSnap.exists()) {
-          usersCache = usersSnap.val() || {};
-        }
-        onValue(ref(database, "users"), snap => {
-          usersCache = snap.exists() ? snap.val() : {};
-          if (activeGame) {
-            const fbUser = resolveUserFromFirebase(usersCache);
-            if (fbUser) {
-              gameUsername = getGameUsernameForUser(fbUser, activeGame);
+        gameUsername = String(access.gameUsername || "").trim();
+      } catch (bridgeErr) {
+        try {
+          const usersSnap = await get(ref(database, "users"));
+          if (usersSnap.exists()) {
+            usersCache = usersSnap.val();
+            const userRec = findUserInCache(usersCache);
+            if (!userRec) {
+              showStatus("Access denied for this ID.");
+              return;
             }
           }
-        });
+        } catch (dbErr) {
+          showStatus(bridgeErr.message);
+          return;
+        }
       }
-      onValue(ref(database, "session"), snapshot => handleOverlaySession(snapshot.val()), error => showError(`Could not load session stats: ${error.message}`));
+
+      onValue(ref(database, "users"), snap => {
+        if (snap.exists()) {
+          usersCache = snap.val();
+          const userRec = findUserInCache(usersCache);
+          if (userRec && activeGame) {
+            gameUsername = resolveGameUsernameFromUser(userRec, activeGame);
+          }
+        }
+      });
+
+      onValue(
+        ref(database, "session"),
+        snapshot => renderSession(snapshot.val()),
+        () => showStatus("Unable to read live session updates.")
+      );
     }
 
-    function trustedOrigin(value) {
-      try {
-        const host = new URL(value).hostname;
-        return host === "script.google.com" || host === "script.googleusercontent.com" || /-script\.googleusercontent\.com$/.test(host);
-      } catch {
-        return false;
-      }
-    }
-
-    window.addEventListener("message", event => {
-      if (!trustedOrigin(event.origin) || event.data?.bridge !== "leaderboard-access" || event.data?.channel !== channel) return;
-      if (event.data.type === "ready") {
-        bridgeOrigin = event.origin;
-        bridgeWindow = event.source;
-        pending.forEach((request, id) => sendAccessRequest(id));
-        return;
-      }
-      if (event.source !== bridgeWindow) return;
-      const request = pending.get(event.data.requestId);
-      if (!request) return;
-      pending.delete(event.data.requestId);
-      if (request.gameTitle !== activeGame) return;
-      if (event.data.type === "overlay-error") {
-        showError(event.data.message || "Overlay access was denied.");
-        return;
-      }
-      if (event.data.type !== "overlay-result") return;
-      const result = event.data.result || {};
-      gameUsername = String(result.gameUsername || "");
-      attachLeaderboard(request.gameSheetId);
-    });
-
-    if (uid) {
-      const bridgeUrl = new URL(CONFIG.accessBridgeUrl);
-      bridgeUrl.searchParams.set("channel", channel);
-      bridge.src = bridgeUrl.href;
-    }
-    connect();
+    startOverlay();
   </script>
 </body>
 </html>

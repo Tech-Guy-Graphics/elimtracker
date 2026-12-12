@@ -49,6 +49,13 @@
     .card{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:18px;margin-bottom:20px}
     .card-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
     .card-header h2{margin:0;font:800 24px/1 var(--display);text-transform:uppercase}
+    .infinite-level-box{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border:1px solid var(--line);border-left:3px solid var(--lime);border-radius:3px;background:var(--ink)}
+    .infinite-level-title{display:flex;flex-direction:column;gap:2px}
+    .infinite-level-title strong{font:800 18px/1 var(--display);text-transform:uppercase;color:var(--lime);letter-spacing:.6px}
+    .infinite-level-title span{font-size:11px;color:var(--muted)}
+    .infinite-level-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .infinite-level-controls label{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}
+    .infinite-level-controls input{width:95px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--paper);font-weight:700}
     .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
     .field{display:grid;gap:5px}
     .field label{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
@@ -176,6 +183,26 @@
               <button class="btn primary" id="save-board-btn" type="button">Save Sheet Changes</button>
             </div>
           </div>
+
+          <!-- FORTNITE INFINITE LEVEL BOX (RIGHT BELOW CARD-HEADER AND ABOVE TABLE-WRAP) -->
+          <div class="infinite-level-box" id="fortnite-infinite-box" hidden>
+            <div class="infinite-level-title">
+              <strong>Fortnite Infinite Level</strong>
+              <span>Manual override for current Battle Royale / Zero Build streak level & session highest record.</span>
+            </div>
+            <div class="infinite-level-controls">
+              <label>
+                <span>Infinite Level</span>
+                <input id="fn-infinite-level-input" type="number" inputmode="numeric" min="0" value="0">
+              </label>
+              <label>
+                <span>Session Highest</span>
+                <input id="fn-infinite-highest-input" type="number" inputmode="numeric" min="0" value="0">
+              </label>
+              <button class="btn primary" id="save-fn-infinite-btn" type="button">Update Infinite Level</button>
+            </div>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead>
@@ -447,6 +474,14 @@
       "deadlock": 24482
     };
 
+    const NO_CHARACTER_GAMES = new Set([
+      "fortnite",
+      "counter-strike 2",
+      "counter strike 2",
+      "cs2",
+      "rocket league"
+    ]);
+
     let boardsCache = {};
     let sessionCache = {};
     let usersCache = {};
@@ -643,6 +678,7 @@
       onValue(ref(db, "session"), (snap) => {
         sessionCache = snap.exists() ? snap.val() : {};
         populateSessionForm();
+        syncAdminChallengeFormVisibility();
       });
       onValue(ref(db, "users"), (snap) => {
         usersCache = snap.exists() ? snap.val() : {};
@@ -675,6 +711,33 @@
     document.querySelector("#game-select").addEventListener("change", (e) => {
       selectedBoardId = e.target.value;
       renderBoardTable();
+      syncAdminChallengeFormVisibility();
+    });
+
+    function syncFortniteInfiniteBox() {
+      const board = boardsCache[selectedBoardId];
+      const normName = String(board?.name || "").trim().toLowerCase();
+      const isFortnite = normName === "fortnite";
+      const infBox = document.querySelector("#fortnite-infinite-box");
+      if (!infBox) return;
+      infBox.hidden = !isFortnite;
+      if (isFortnite) {
+        const fn = sessionCache.fortnite || {};
+        document.querySelector("#fn-infinite-level-input").value = Math.max(0, Number(fn.infiniteLevel) || 0);
+        document.querySelector("#fn-infinite-highest-input").value = Math.max(0, Number(fn.infiniteHighest) || 0);
+      }
+    }
+
+    document.querySelector("#save-fn-infinite-btn")?.addEventListener("click", async () => {
+      const level = Math.max(0, Math.floor(Number(document.querySelector("#fn-infinite-level-input").value) || 0));
+      const highestInput = Math.max(0, Math.floor(Number(document.querySelector("#fn-infinite-highest-input").value) || 0));
+      const highest = Math.max(level, highestInput);
+      document.querySelector("#fn-infinite-highest-input").value = highest;
+      await update(ref(db, "session/fortnite"), {
+        infiniteLevel: level,
+        infiniteHighest: highest
+      });
+      showToast(`Updated Fortnite Infinite Level to ${level} (Session Record: ${highest})!`);
     });
 
     function renderBoardTable() {
@@ -684,6 +747,7 @@
       if (!board) {
         tbody.replaceChildren();
         if (owInput) owInput.value = "";
+        syncFortniteInfiniteBox();
         return;
       }
       const normName = String(board.name || "").trim().toLowerCase();
@@ -699,6 +763,8 @@
         characterHeading.hidden = isFortnite;
         characterHeading.textContent = isRL ? "Score" : (isCS2 ? "MVPs" : "Character");
       }
+
+      syncFortniteInfiniteBox();
 
       const rows = normalizeRowsFromBoard(board);
       tbody.replaceChildren(...rows.map(r => createBoardRowTr(r, isFortnite, board.name)));
@@ -884,6 +950,8 @@
       thEnabledEl.checked = Boolean(fn.treasureHoursEnabled);
       thEndWrapEl.hidden = !thEnabledEl.checked;
       thEndInputEl.value = fn.treasureHoursEnabled ? (fn.treasureHoursEndTime || "") : "";
+
+      syncFortniteInfiniteBox();
     }
 
     document.querySelector("#fn-now-btn").addEventListener("click", () => {
@@ -898,17 +966,21 @@
     document.querySelector("#save-session-btn").addEventListener("click", async () => {
       const gameTitle = document.querySelector("#sess-game").value;
       const matched = Object.entries(boardsCache).find(([, b]) => b.name === gameTitle);
+      const activeBoardId = matched ? matched[0] : "";
       const owId = matched?.[1]?.overwolfGameId || DEFAULT_OVERWOLF_IDS[String(gameTitle).trim().toLowerCase()] || null;
-      const payload = {
-        eliminations: Number(document.querySelector("#sess-elims").value) || 0,
-        wins: Number(document.querySelector("#sess-wins").value) || 0,
-        losses: Number(document.querySelector("#sess-losses").value) || 0,
-        gameTitle,
-        gameSheetId: matched ? matched[0] : "",
-        activeGameId: matched ? matched[0] : "",
-        activeGameName: gameTitle,
-        overwolfGameId: owId,
-        fortnite: {
+      const prevFn = sessionCache.fortnite || {};
+
+      const multiUpdates = {
+        "session/eliminations": Number(document.querySelector("#sess-elims").value) || 0,
+        "session/wins": Number(document.querySelector("#sess-wins").value) || 0,
+        "session/losses": Number(document.querySelector("#sess-losses").value) || 0,
+        "session/gameTitle": gameTitle,
+        "session/gameSheetId": activeBoardId,
+        "session/activeGameId": activeBoardId,
+        "session/activeGameName": gameTitle,
+        "session/overwolfGameId": owId,
+        "session/fortnite": {
+          ...prevFn,
           eliminations: Number(document.querySelector("#fn-elims").value) || 0,
           wins: Number(document.querySelector("#fn-wins").value) || 0,
           losses: Number(document.querySelector("#fn-losses").value) || 0,
@@ -917,21 +989,49 @@
           treasureHoursEndTime: thEnabledEl.checked ? thEndInputEl.value.trim() : ""
         }
       };
-      await set(ref(db, "session"), payload);
+
+      // Clear Online status on every other leaderboard except the newly active game
+      if (activeBoardId && String(sessionCache.gameSheetId || "") !== activeBoardId) {
+        for (const [bId, bData] of Object.entries(boardsCache)) {
+          if (bId === activeBoardId || !bData) continue;
+          const rows = normalizeRowsFromBoard(bData);
+          rows.forEach((r, idx) => {
+            if (r && r[5]) {
+              multiUpdates[`leaderboards/${bId}/rows/${idx}/5`] = false;
+            }
+          });
+          if (bData.players && typeof bData.players === "object") {
+            for (const [pKey, pVal] of Object.entries(bData.players)) {
+              if (pVal && pVal.active) {
+                multiUpdates[`leaderboards/${bId}/players/${pKey}/active`] = false;
+              }
+            }
+          }
+        }
+      }
+
+      await update(ref(db), multiUpdates);
       showToast("Session & Pirate Hunt settings saved!");
     });
 
     document.querySelector("#reset-session-btn").addEventListener("click", async () => {
-      if (!confirm("Reset main session eliminations, wins, and losses to 0?")) return;
-      await update(ref(db, "session"), { eliminations: 0, wins: 0, losses: 0 });
-      showToast("Main session counters reset to 0.");
+      if (!confirm("Reset main session eliminations, wins, losses, and Fortnite session infinite record to 0?")) return;
+      await update(ref(db), {
+        "session/eliminations": 0,
+        "session/wins": 0,
+        "session/losses": 0,
+        "session/fortnite/infiniteHighest": 0
+      });
+      showToast("Main session counters & Fortnite session infinite record reset to 0.");
     });
 
     document.querySelector("#reset-hunt-btn").addEventListener("click", async () => {
       if (!confirm("Reset Pirate Hunt eliminations, wins, losses, treasure quantities to 0, and clear start time?")) return;
+      const prevFn = sessionCache.fortnite || {};
 
       const updates = {
         "session/fortnite": {
+          ...prevFn,
           eliminations: 0,
           wins: 0,
           losses: 0,
@@ -987,11 +1087,18 @@
       }));
     }
 
+    function getAdminChallengeGameLower() {
+      return String(sessionCache.gameTitle || boardsCache[selectedBoardId]?.name || "").trim().toLowerCase();
+    }
+
     function syncAdminChallengeFormVisibility() {
       const mode = admModeEl.value;
+      const gameLower = getAdminChallengeGameLower();
+      const supportsChar = !NO_CHARACTER_GAMES.has(gameLower);
+
       admTargetWrapEl.hidden = mode === "group";
-      admCharWrapEl.hidden = mode !== "individual";
-      if (mode !== "individual") admCharEl.value = "";
+      admCharWrapEl.hidden = !(mode === "individual" && supportsChar);
+      if (mode !== "individual" || !supportsChar) admCharEl.value = "";
 
       if (admReqEndEl.checked) {
         admNoTimeEl.checked = false;
@@ -1007,13 +1114,15 @@
     }
 
     function updateAdminChallengePointsPreview() {
+      const gameLower = getAdminChallengeGameLower();
+      const allowChar = admModeEl.value === "individual" && !NO_CHARACTER_GAMES.has(gameLower);
       const pts = calculateChallengePoints({
         eliminations: document.querySelector("#adm-ch-elims").value,
         timeLimitMinutes: admTimeEl.value,
         noTimeLimit: admNoTimeEl.checked,
         requireMatchEnd: admReqEndEl.checked,
         maxDeaths: document.querySelector("#adm-ch-max-deaths").value,
-        characterRequirement: admModeEl.value === "individual" ? admCharEl.value : "",
+        characterRequirement: allowChar ? admCharEl.value : "",
         assists: document.querySelector("#adm-ch-assists").value,
         saves: document.querySelector("#adm-ch-saves").value,
         shots: document.querySelector("#adm-ch-shots").value,
@@ -1037,6 +1146,8 @@
       if (!currentAdminRecord) return;
       try {
         const mode = admModeEl.value;
+        const gameLower = getAdminChallengeGameLower();
+        const allowChar = mode === "individual" && !NO_CHARACTER_GAMES.has(gameLower);
         const assistsVal = document.querySelector("#adm-ch-assists").value.trim();
         const savesVal = document.querySelector("#adm-ch-saves").value.trim();
         const shotsVal = document.querySelector("#adm-ch-shots").value.trim();
@@ -1057,7 +1168,7 @@
           headshot: document.querySelector("#adm-ch-headshot").checked,
           noTimeLimit: admNoTimeEl.checked,
           requireMatchEnd: admReqEndEl.checked,
-          characterRequirement: mode === "individual" ? admCharEl.value : "",
+          characterRequirement: allowChar ? admCharEl.value : "",
           timeLimitMinutes: Number(admTimeEl.value) || 30,
           gameTitle: sessionCache.gameTitle || boardsCache[selectedBoardId]?.name || "",
           targetUserKey: mode === "group" ? "" : admTargetEl.value
