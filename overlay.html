@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Leaderboard Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <title>Leaderboard Overlay</title>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root{color-scheme:dark;--paper:#f3f6fa;--muted:#aab5c4;--line:#ffffff2b;--accent:#79e0ba;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
@@ -13,7 +13,7 @@
     html,body{width:100%;min-width:320px;min-height:100%;margin:0;background:transparent}
     body{padding:12px;color:var(--paper);font:14px var(--body);-webkit-font-smoothing:antialiased}
     .overlay{width:min(100%,780px);margin:0 auto;filter:drop-shadow(0 5px 14px #0008);display:flex;flex-direction:column;gap:12px}
-    .heading{display:flex;min-height:56px;align-items:center;justify-content:space-between;gap:20px;padding:8px 18px;border:1px solid var(--line);border-radius:6px;background:#111923e8;position:relative;overflow:hidden;transition:background-color .4s ease, border-color .4s ease}
+    .heading{display:flex;min-height:56px;align-items:center;justify-content:space-between;gap:20px;padding:8px 18px;border:1px solid var(--line);border-radius:6px;background:#111923e8;position:relative;overflow:hidden}
     .heading.flash-win{background:#114e32e8;border-color:#64e69b}
     .heading.flash-loss{background:#5a1f22e8;border-color:#ff766e}
     .header-content{display:flex;width:100%;align-items:center;justify-content:space-between;gap:20px;transition:opacity .3s ease}
@@ -45,11 +45,12 @@
     .entry[data-place="2"]{--medal:#d4dde8;--wash:#d4dde81a}
     .entry[data-place="3"]{--medal:#df9b72;--wash:#df9b721c}
     .entry[data-place]{background:linear-gradient(90deg,var(--wash),transparent 85%);box-shadow:inset 3px 0 var(--medal)}
-    .rank{color:var(--muted);font:800 27px/1 var(--display);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 7px #000b}
+    .rank{color:var(--muted);font:800 27px/1 var(--display);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 7px #000b;margin-right:6px}
     .entry[data-place] .rank,.entry[data-place] .elims{color:var(--medal)}
-    .player-info{display:flex;min-width:0;align-items:center;gap:10px}
-    .avatar{display:grid;width:38px;height:38px;flex:0 0 38px;place-items:center;overflow:hidden;border:1px solid #ffffff32;border-radius:2px;background:#ffffff12;color:var(--accent);font:800 16px var(--display);text-transform:uppercase;filter:drop-shadow(0 1px 3px #000b)}
-    .avatar img{width:100%;height:100%;object-fit:cover}
+    .player-info{display:flex;min-width:0;align-items:center;gap:6px}
+    .avatar{display:grid;width:38px;height:38px;flex:0 0 38px;place-items:center;overflow:hidden;border:1px solid #ffffff32;border-radius:2px;background:#ffffff12;color:var(--accent);font:800 16px var(--display);text-transform:uppercase;filter:drop-shadow(0 1px 3px #000b);position:relative}
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;transform:scale(1.1)}
+    .avatar.initial-only{color:var(--accent);justify-content:center;align-items:center}
     .player-details{display:flex;min-width:0;flex-direction:column;gap:3px}
     .name-row{display:flex;align-items:center;gap:6px;min-width:0}
     .name{overflow:hidden;font-size:13px;font-weight:800;text-overflow:ellipsis;text-shadow:0 1px 3px #000,0 0 7px #000b;white-space:nowrap}
@@ -423,15 +424,30 @@
     function avatar(player) {
       const frame = document.createElement("div");
       frame.className = "avatar";
-      const initial = document.createElement("span");
-      initial.textContent = player.name.slice(0, 1);
-      frame.append(initial);
-      if (player.image) {
+      
+      if (player.image && player.image.trim()) {
         const image = document.createElement("img");
         image.src = player.image;
         image.alt = "";
-        image.addEventListener("error", () => image.remove());
+        
+        image.addEventListener("load", () => {
+          frame.classList.remove("initial-only");
+        });
+        
+        image.addEventListener("error", () => {
+          frame.classList.add("initial-only");
+          const initial = document.createElement("span");
+          initial.textContent = player.name.slice(0, 1);
+          frame.appendChild(initial);
+          image.remove();
+        });
+        
         frame.append(image);
+      } else {
+        frame.classList.add("initial-only");
+        const initial = document.createElement("span");
+        initial.textContent = player.name.slice(0, 1);
+        frame.append(initial);
       }
       return frame;
     }
@@ -449,8 +465,8 @@
 
       const info = document.createElement("div");
       info.className = "player-info";
-      info.append(avatar(player));
-
+      info.style.justifyContent = "flex-start";
+      
       const details = document.createElement("div");
       details.className = "player-details";
 
@@ -476,8 +492,9 @@
         charEl.textContent = player.character;
         details.append(charEl);
       }
-
+      
       info.append(details);
+      item.append(rank, info);
 
       const elims = document.createElement("div");
       elims.className = "elims";
@@ -495,7 +512,7 @@
         elims.append(pop);
       }
 
-      item.append(rank, info, elims);
+      item.append(elims);
       return item;
     }
 
