@@ -8,7 +8,7 @@
   <title>Leaderboard Overlay</title>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--paper:#f3f6fa;--muted:#aab5c4;--line:#ffffff2b;--accent:#79e0ba;--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
+    :root{color-scheme:dark;--paper:#f3f6fa;--muted:#aab5c4;--line:#ffffff2b;--accent:#79e0ba;--infinite-gradient:linear-gradient(90deg,#E406B3,#55C8F6);--display:"Barlow Condensed",Impact,sans-serif;--body:"DM Sans","Segoe UI",sans-serif}
     *{box-sizing:border-box}
     html,body{width:100%;min-width:320px;min-height:100%;margin:0;background:transparent}
     body{padding:12px;color:var(--paper);font:14px var(--body);-webkit-font-smoothing:antialiased}
@@ -31,12 +31,12 @@
     .heading.flash-win .header-banner{color:#64e69b}
     .heading.flash-loss .header-banner{color:#ff766e}
 
-    .infinite-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-left:3px solid #64e69b;border-radius:6px;background:#111923e8;overflow:hidden}
+    .infinite-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-left:3px solid var(--infinite-gradient);border-radius:6px;background:#111923e8;overflow:hidden}
     .infinite-bar[hidden]{display:none}
     .infinite-cell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px}
     .infinite-cell+.infinite-cell{border-left:1px solid #ffffff20}
     .infinite-label{color:var(--muted);font:700 11px/1 var(--body);letter-spacing:1px;text-transform:uppercase}
-    .infinite-val{color:#64e69b;font:800 26px/1 var(--display);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+    .infinite-val{background:var(--infinite-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font:800 26px/1 var(--display);font-variant-numeric:tabular-nums}
 
     .standings{overflow:hidden;border:1px solid var(--line);border-radius:6px;background:#111923e8}
     .entry{display:grid;min-height:62px;grid-template-columns:54px minmax(0,1fr) 92px;align-items:center;column-gap:12px;padding:7px 16px;border-top:1px solid #ffffff20;transition:background .2s;position:relative}
@@ -47,7 +47,7 @@
     .entry[data-place]{background:linear-gradient(90deg,var(--wash),transparent 85%);box-shadow:inset 3px 0 var(--medal)}
     .rank{color:var(--muted);font:800 27px/1 var(--display);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 7px #000b;margin-right:6px}
     .entry[data-place] .rank,.entry[data-place] .elims{color:var(--medal)}
-    .player-info{display:flex;min-width:0;align-items:center;gap:6px}
+    .player-info{display:flex;min-width:0;align-items:center;gap:10px}
     .avatar{display:grid;width:38px;height:38px;flex:0 0 38px;place-items:center;overflow:hidden;border:1px solid #ffffff32;border-radius:2px;background:#ffffff12;color:var(--accent);font:800 16px var(--display);text-transform:uppercase;filter:drop-shadow(0 1px 3px #000b);position:relative}
     .avatar img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;transform:scale(1.1)}
     .avatar.initial-only{color:var(--accent);justify-content:center;align-items:center}
@@ -129,12 +129,16 @@
       "experience_brotherbouquet"
     ]);
 
+    function normalizeId(value) {
+      return String(value ?? "").trim().replace(/^discord_/i, "").toLowerCase();
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
-    const discordParam = (urlParams.get("discordId") || urlParams.get("discord") || "").trim().replace(/^discord_/i, "");
-    const rawIdParam = (urlParams.get("uid") || urlParams.get("id") || "").trim();
+    const discordParam = normalizeId(urlParams.get("discordId") || urlParams.get("discord") || "");
+    const rawIdParam = String(urlParams.get("uid") || urlParams.get("id") || "").trim();
     const isDiscordSnowflake = /^\d{17,20}$/.test(rawIdParam) || /^discord_\d+$/i.test(rawIdParam);
-    const discordId = discordParam || (isDiscordSnowflake ? rawIdParam.replace(/^discord_/i, "") : "");
-    const uid = discordId ? "" : rawIdParam;
+    const discordId = discordParam || (isDiscordSnowflake ? normalizeId(rawIdParam) : "");
+    const uid = discordId ? "" : rawIdParam.toLowerCase();
 
     const root = document.querySelector(".overlay");
     const status = document.querySelector("#status");
@@ -154,9 +158,11 @@
     let bridgeWindow = null;
     let database = null;
     let usersCache = {};
+    let bridgeGameUsername = "";
     let gameUsername = "";
     let activeGame = "";
     let leaderboardId = "";
+    let latestLeaderboardData = null;
     let unsubscribeLeaderboard = null;
     let previousWins = null;
     let previousLosses = null;
@@ -173,6 +179,11 @@
 
     function normalized(value) {
       return String(value ?? "").trim().toLowerCase();
+    }
+
+    function firstChar(value) {
+      const chars = [...String(value ?? "").trim()];
+      return chars[0] || "?";
     }
 
     function showStatus(message) {
@@ -314,13 +325,18 @@
       if (!usersObj || typeof usersObj !== "object") return null;
       if (discordId) {
         return Object.values(usersObj).find(u =>
-          u && String(u.discordId || "").trim().replace(/^discord_/i, "") === discordId
+          u && normalizeId(u.discordId) === discordId
         ) || null;
       }
       if (uid) {
-        if (usersObj[uid]) return usersObj[uid];
+        const directMatch = Object.entries(usersObj).find(([k]) => normalized(k) === uid);
+        if (directMatch) return directMatch[1];
         return Object.values(usersObj).find(u =>
-          u && (u.uid === uid || u.authUid === uid || String(u.discordId || "").trim() === uid)
+          u && (
+            normalized(u.uid) === uid ||
+            normalized(u.authUid) === uid ||
+            normalizeId(u.discordId) === uid
+          )
         ) || null;
       }
       return null;
@@ -336,6 +352,48 @@
       return entry ? String(entry[1] || "").trim() : "";
     }
 
+    function findAvatarFromUsers(player) {
+      if (!usersCache || typeof usersCache !== "object") return "";
+      const targetGameUser = normalized(player.gameUsername);
+      const targetName = normalized(player.name);
+
+      for (const u of Object.values(usersCache)) {
+        if (!u || typeof u !== "object") continue;
+        const img = String(u.profileImage || u.profileImageUrl || "").trim();
+        if (!img) continue;
+
+        const matchesAccount = targetGameUser && u.gameAccounts && typeof u.gameAccounts === "object" &&
+          Object.values(u.gameAccounts).some(acc => normalized(acc) === targetGameUser);
+        const matchesBoardName = targetName && normalized(u.leaderboardName) === targetName;
+
+        if (matchesAccount || matchesBoardName) {
+          return img;
+        }
+      }
+      return "";
+    }
+
+    function resolvePlayerImage(player) {
+      return String(
+        player.image ||
+        player.profileImageUrl ||
+        player.profileImage ||
+        findAvatarFromUsers(player) ||
+        ""
+      ).trim();
+    }
+
+    function refreshGameUsername() {
+      const userRec = findUserInCache(usersCache);
+      const resolved = resolveGameUsernameFromUser(userRec, activeGame) || bridgeGameUsername;
+      if (resolved !== gameUsername) {
+        gameUsername = resolved;
+      }
+      if (latestLeaderboardData) {
+        renderLeaderboard(latestLeaderboardData);
+      }
+    }
+
     function connectBridge() {
       if (!CONFIG.accessBridgeUrl) return Promise.reject(new Error("Missing access bridge URL."));
       const url = new URL(CONFIG.accessBridgeUrl);
@@ -345,7 +403,7 @@
       bridgeOrigin = url.origin;
 
       return new Promise((resolve, reject) => {
-        const timeout = window.setTimeout(() => reject(new Error("Access check timed out.")), 15000);
+        const timeout = window.setTimeout(() => reject(new Error("Access check timed out.")), 7000);
         const onMessage = event => {
           if (event.origin !== bridgeOrigin || !event.data || event.data.channel !== channel) return;
           if (event.data.type === "overlay_bridge_ready") {
@@ -371,7 +429,7 @@
       if (!bridgeWindow) return Promise.reject(new Error("Access bridge is not ready."));
       const requestId = crypto.randomUUID();
       return new Promise((resolve, reject) => {
-        const timeout = window.setTimeout(() => { pending.delete(requestId); reject(new Error("Access request timed out.")); }, 15000);
+        const timeout = window.setTimeout(() => { pending.delete(requestId); reject(new Error("Access request timed out.")); }, 7000);
         pending.set(requestId, { resolve, reject, timeout });
         bridgeWindow.postMessage({ type: "overlay_bridge_request", channel, requestId, action, payload }, bridgeOrigin);
       });
@@ -383,7 +441,7 @@
         rows = data.rows;
       } else if (data && data.players && typeof data.players === "object") {
         rows = Object.values(data.players).map(p => [
-          p.image || "",
+          p.image || p.profileImageUrl || p.profileImage || "",
           number(p.eliminations),
           p.leaderboardName || p.name || "",
           p.gameUsername || "",
@@ -424,30 +482,31 @@
     function avatar(player) {
       const frame = document.createElement("div");
       frame.className = "avatar";
-      
-      if (player.image && player.image.trim()) {
+      const imageUrl = resolvePlayerImage(player);
+
+      if (imageUrl) {
         const image = document.createElement("img");
-        image.src = player.image;
+        image.src = imageUrl;
         image.alt = "";
-        
+
         image.addEventListener("load", () => {
           frame.classList.remove("initial-only");
         });
-        
+
         image.addEventListener("error", () => {
           frame.classList.add("initial-only");
           const initial = document.createElement("span");
-          initial.textContent = player.name.slice(0, 1);
+          initial.textContent = firstChar(player.name);
           frame.appendChild(initial);
           image.remove();
         });
-        
-        frame.append(image);
+
+        frame.appendChild(image);
       } else {
         frame.classList.add("initial-only");
         const initial = document.createElement("span");
-        initial.textContent = player.name.slice(0, 1);
-        frame.append(initial);
+        initial.textContent = firstChar(player.name);
+        frame.appendChild(initial);
       }
       return frame;
     }
@@ -466,7 +525,7 @@
       const info = document.createElement("div");
       info.className = "player-info";
       info.style.justifyContent = "flex-start";
-      
+
       const details = document.createElement("div");
       details.className = "player-details";
 
@@ -492,8 +551,8 @@
         charEl.textContent = player.character;
         details.append(charEl);
       }
-      
-      info.append(details);
+
+      info.append(avatar(player), details);
       item.append(rank, info);
 
       const elims = document.createElement("div");
@@ -517,9 +576,10 @@
     }
 
     function bubbleAvatar(player) {
-      if (player.image) {
+      const imageUrl = resolvePlayerImage(player);
+      if (imageUrl) {
         const image = document.createElement("img");
-        image.src = player.image;
+        image.src = imageUrl;
         image.alt = "";
         image.addEventListener("error", () => image.replaceWith(bubbleInitial(player)));
         return image;
@@ -530,7 +590,7 @@
     function bubbleInitial(player) {
       const initial = document.createElement("span");
       initial.className = "bubble-initial";
-      initial.textContent = player.name.slice(0, 1);
+      initial.textContent = firstChar(player.name);
       return initial;
     }
 
@@ -584,6 +644,7 @@
     }
 
     function renderLeaderboard(data) {
+      latestLeaderboardData = data;
       const players = parsePlayers(data);
       const recentGains = trackEliminationChanges(players);
       const visible = selectStandings(players).map(p => {
@@ -627,13 +688,9 @@
       if (nextGame) {
         activeGame = nextGame;
         title.textContent = nextGame;
-        const userRec = findUserInCache(usersCache);
-        if (userRec) {
-          gameUsername = resolveGameUsernameFromUser(userRec, nextGame);
-        }
+        refreshGameUsername();
       }
 
-      // Fortnite Infinite Level display (only when active game is Fortnite & mode is experience_br or experience_brotherbouquet)
       const fn = session.fortnite || {};
       const mnemonic = normalized(fn.currentTitleMnemonic);
       const isFortniteActive = normalized(activeGame) === "fortnite";
@@ -690,6 +747,21 @@
       );
     }
 
+    async function verifyBridgeAccess() {
+      try {
+        await connectBridge();
+        const access = await bridgeRequest("overlayAccess", { uid, discordId });
+        if (access && access.authorized === false) {
+          showStatus("Access denied for this ID.");
+          return;
+        }
+        bridgeGameUsername = String(access?.gameUsername || "").trim();
+        refreshGameUsername();
+      } catch (_) {
+        // Non-blocking fallback: Firebase users/session listeners remain active
+      }
+    }
+
     async function startOverlay() {
       if (!discordId && !uid) {
         showStatus("Add ?discordId=<your-discord-id> to the overlay URL.");
@@ -703,38 +775,10 @@
       const app = initializeApp({ ...FIREBASE_CONFIG, databaseURL: CONFIG.firebaseDatabaseUrl });
       database = getDatabase(app);
 
-      try {
-        await connectBridge();
-        const access = await bridgeRequest("overlayAccess", { uid, discordId });
-        if (!access.authorized) {
-          showStatus("Access denied for this ID.");
-          return;
-        }
-        gameUsername = String(access.gameUsername || "").trim();
-      } catch (bridgeErr) {
-        try {
-          const usersSnap = await get(ref(database, "users"));
-          if (usersSnap.exists()) {
-            usersCache = usersSnap.val();
-            const userRec = findUserInCache(usersCache);
-            if (!userRec) {
-              showStatus("Access denied for this ID.");
-              return;
-            }
-          }
-        } catch (dbErr) {
-          showStatus(bridgeErr.message);
-          return;
-        }
-      }
-
       onValue(ref(database, "users"), snap => {
         if (snap.exists()) {
           usersCache = snap.val();
-          const userRec = findUserInCache(usersCache);
-          if (userRec && activeGame) {
-            gameUsername = resolveGameUsernameFromUser(userRec, activeGame);
-          }
+          refreshGameUsername();
         }
       });
 
@@ -743,6 +787,8 @@
         snapshot => renderSession(snapshot.val()),
         () => showStatus("Unable to read live session updates.")
       );
+
+      verifyBridgeAccess();
     }
 
     startOverlay();
